@@ -2,6 +2,7 @@
 import createGL from 'gl'; import * as THREE from 'three'; import { createCanvas, loadImage, ImageData } from '@napi-rs/canvas'; import fs from 'fs';
 export function renderer(W, H, o = {}) {
   const gl = createGL(W, H, { antialias: true, alpha: false, preserveDrawingBuffer: true, ...o }, { contextType: 'webgl2' });
+  const gau = gl.getActiveUniform.bind(gl); gl.getActiveUniform = (p, i) => { const u = gau(p, i); if (u && u.size > 1 && !u.name.endsWith(']')) return { name: u.name + '[0]', size: u.size, type: u.type }; return u; };
   const canvas = { width: W, height: H, style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => gl };
   const r = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true }); r.setSize(W, H, false);
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.debug.checkShaderErrors = true;

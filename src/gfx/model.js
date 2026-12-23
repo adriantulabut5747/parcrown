@@ -64,10 +64,12 @@ diffuseColor.rgb=mix(diffuseColor.rgb,uTint.rgb,uTint.a);`)
   float rk=fr*smoothstep(-.25,.7,dot(normal,rd)); totalEmissiveRadiance+=uRim*rk*.85*(.35+.65*uSun)+uTeam*fr*.05; }
 totalEmissiveRadiance=mix(totalEmissiveRadiance,uFlashCol*1.1,uFlash); diffuseColor.rgb*=1.-uFlash*.8;
 if(uDis>0.) totalEmissiveRadiance+=uDisCol*3.*smoothstep(uDis+.09,uDis,disN);`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+reflectedLight.directDiffuse*=uSun; reflectedLight.directSpecular*=uSun;`)
       .replace('#include <opaque_fragment>', `if(uGhost>0.){ vec3 vd=normalize(vViewPosition); float fr=pow(1.-clamp(dot(normal,vd),0.,1.),1.5); outgoingLight=mix(outgoingLight,uTeam*(.5+1.6*fr),.45); diffuseColor.a=uGhost*(.45+.55*fr);}
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'unit4';
+  m.customProgramCacheKey = () => 'unit5';
   return m;
 }
 

@@ -15,3 +15,10 @@ Brief: g10's message of Dec 24, 6:25 AM Manila (the project chat). No questions 
 
 ## Done / next
 See the end of this file.
+
+### Done
+- Rules, 24 cards, bots (tests pass), all unit models with moves (`tools/moves.mjs` draws a sheet), towers in three states, live battle view (`src/gfx/view.js`, stills with `tools/battle.mjs`).
+- Card pictures: `tools/art/posed.mjs` poses the figures, `tools/art/cards.py` paints them in Blender.
+### Next
+- Compose the first arena at full size (`tools/art/bake.sh`, then `compose.py`), HUD and screens, sound, online, arenas 2 and 3, then rate and fix.
+- The arena render needs about 10 GB of memory. Never run it together with another render.

@@ -1,5 +1,8 @@
 import numpy as np, OpenEXR
-def exr(p): c = OpenEXR.File(p).parts[0].channels; return c
+def exr(p):
+    o = {}
+    for q in OpenEXR.File(p).parts: o.update(q.channels)
+    return o
 def rgb(p):
     c = exr(p)
     for k in ('RGB', 'RGBA', 'ViewLayer.Combined', 'Combined'):

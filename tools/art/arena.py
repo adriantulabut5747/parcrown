@@ -91,5 +91,7 @@ else:
     if q == 0: go(f'{NAME}_{PASS}0.exr', [0] * 6)
     else:
         import json
-        for i, b in enumerate(json.load(open(f'{R_}/arena/boxes.json'))): st_ = [0] * 6; st_[i] = q; go(f'{NAME}_{PASS}{q}_{i}.exr', st_, b)
+        for i, b in enumerate(json.load(open(f'{R_}/arena/boxes.json'))):
+            if str(i) not in os.environ.get('REG', '012345'): continue
+            st_ = [0] * 6; st_[i] = q; go(f'{NAME}_{PASS}{q}_{i}.exr', st_, b)
 print('done', round(time.time() - t0))
