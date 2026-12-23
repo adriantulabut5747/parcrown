@@ -33,12 +33,12 @@ def skin(c, blush=None, rough=0.5):
         return Mat(len(P), mix(c, b, m1(np.clip(0.12 + n * 0.35, 0, 0.5))) * (1 + 0.03 * m1(q)), q * 0.0004, rough + 0.08 * n)
     return g
 
-def cloth(c, weave=70, rel=0.0016, fold=0.006, ffold=9, rough=0.86, team=0, ax=(0, 1, 0), wear=0.25, seed=0):
+def cloth(c, weave=36, rel=0.0008, fold=0.006, ffold=9, rough=0.86, team=0, ax=(0, 1, 0), wear=0.25, seed=0):
     c = hexc(c); ax = nrm(ax)
     def g(P, N, s):
         t1 = nrm(np.cross(N, np.broadcast_to(ax, N.shape)) + 1e-5); t2 = np.cross(N, t1); u = (P * t1).sum(1) * weave * 6.283; v = (P * t2).sum(1) * weave * 6.283
         w = np.sin(u) * np.sin(v); fo = ridge(P * V(1, 0.45, 1), ffold, 2, seed + 7); st = fbm(P, 6, 3, seed + 2)
-        col = c * (1 + 0.1 * m1(w) * (weave > 0)) * (1 + 0.25 * m1(st)) * (1 + 0.16 * m1(np.clip(fo, -1, 1)))
+        col = c * (1 + 0.05 * m1(w) * (weave > 0)) * (1 + 0.25 * m1(st)) * (1 + 0.16 * m1(np.clip(fo, -1, 1)))
         col = mix(col, np.clip(c * 1.7 + 0.03, 0, 1), m1(wear * ss(0.25, 0.75, noise(P, 22, seed + 9)) * 0.5))
         return Mat(len(P), col, rel * w + fold * fo, rough, 0, team)
     return g
@@ -111,7 +111,7 @@ def wood(c='#7a5636', dark='#3c2616', ax=(0, 1, 0), f=22, rough=0.7, seed=0, rel
 def feather(c, dark=None, tip=None, flow=(0, -0.3, -1), f=16, rel=0.006, seed=0, rough=0.6):
     c = hexc(c); dark = c * 0.4 if dark is None else hexc(dark); tip = np.clip(c * 1.35 + 0.03, 0, 1) if tip is None else hexc(tip); fl = nrm(flow)
     def g(P, N, s):
-        a0 = (P @ fl); q = P - fl * m1(a0) * 0.45; a, b, i = cells(q, f, seed, 0.6); e = ss(0, 0.22, b - a); q1 = P - fl * m1(a0) * 0.9; ba = noise(q1, 80, seed + 2)
+        a0 = (P @ fl); q = P - fl * m1(a0) * 0.68; a, b, i = cells(q, f, seed, 0.6); e = ss(0, 0.22, b - a); q1 = P - fl * m1(a0) * 0.9; ba = noise(q1, 80, seed + 2)
         col = mix(dark, mix(c, tip, m1(i * 0.5)), m1(0.2 + 0.8 * e)) * (1 + 0.16 * m1(ba)); return Mat(len(P), col, rel * (e * 0.8 + 0.2 * np.clip(0.7 - a, 0, 1)) + 0.0006 * ba, rough)
     return g
 

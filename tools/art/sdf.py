@@ -210,7 +210,8 @@ class Unit:
             else:  # along a chain of bones
                 t = p['s'].par(P) * len(b) - 0.5; i = np.clip(np.floor(t).astype(int), 0, len(b) - 1); j = np.clip(i + 1, 0, len(b) - 1); f = np.clip(t - i, 0, 1); ids = np.array([s.idx[x] for x in b]); r = np.arange(len(P))
                 np.add.at(W, (r, ids[i]), w * (1 - f)); np.add.at(W, (r, ids[j]), w * f)
-        o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w[w < w.max(1, keepdims=True) * 0.04] = 0; return o, w / w.sum(1, keepdims=True)
+        if W.shape[1] < 4: W = np.pad(W, ((0, 0), (0, 4 - W.shape[1])))
+        o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); o = np.where(w > 0, o, 0); w[w < w.max(1, keepdims=True) * 0.04] = 0; return o, w / w.sum(1, keepdims=True)
 
     def mesh(s, g, vox=None, disp=False):
         from skimage.measure import marching_cubes

@@ -33,7 +33,8 @@ def make(u, quick=False):
     t0 = time.time(); os.makedirs(OUT, exist_ok=True); T = u.tex // (2 if quick else 1)
     raw = {}
     for g in u.groups:
-        v, f = u.mesh(g, u.groups[g]['vox'] * (1.35 if quick else 1))
+        v, f = u.mesh(g, u.groups[g]['vox'] * (1.35 if quick else 1)); a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+        if (np.einsum('ij,ij->i', a, np.cross(b, c))).sum() < 0: f = f[:, ::-1]  # outside is outside
         hid = np.full(len(v), BIG, np.float32)
         for o in u.groups:
             if o != g: hid = np.minimum(hid, u.dist(o, v))

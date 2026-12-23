@@ -39,7 +39,7 @@ export function packTextures(col, dat, aniso = 4) {
 
 // Things every unit's material shares: changed once a frame.
 export const world = {
-  uTime: { value: 0 }, uRim: { value: new THREE.Color(0.55, 0.7, 1.0) }, uRimDir: { value: new THREE.Vector3(-0.3, 0.75, -0.6) },
+  uTime: { value: 0 }, uRim: { value: new THREE.Color(0.30, 0.34, 0.42) }, uRimDir: { value: new THREE.Vector3(-0.3, 0.75, -0.6) },
 };
 // Per unit uniforms: team colour, hit flash, frozen, dissolve, fade, shade of the ground it stands on.
 export function unitMaterial(tex, opts = {}) {
@@ -60,8 +60,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,uTint.rgb,uTint.a);`)
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=gB.a<.49?clamp(gB.a/.47,0.,1.):0.; gGlow=gB.a>.49?clamp((gB.a-.5)*2.,0.,1.):0.;')
       .replace('#include <normal_fragment_maps>', `vec3 mapN=vec3(gB.rg*2.-1.,0.); mapN.z=sqrt(max(1.-dot(mapN.xy,mapN.xy),.02)); normal=normalize(tbn*mapN);`)
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=diffuseColor.rgb*gGlow*2.6*uGlow;
-{ vec3 vd=normalize(vViewPosition); float fr=pow(1.-clamp(dot(normal,vd),0.,1.),2.6); vec3 rd=normalize((viewMatrix*vec4(uRimDir,0.)).xyz);
-  float rk=fr*smoothstep(-.25,.7,dot(normal,rd)); totalEmissiveRadiance+=uRim*rk*.85*(.35+.65*uSun)+uTeam*fr*.16; }
+{ vec3 vd=normalize(vViewPosition); float fr=pow(1.-clamp(dot(normal,vd),0.,1.),3.4); vec3 rd=normalize((viewMatrix*vec4(uRimDir,0.)).xyz);
+  float rk=fr*smoothstep(-.25,.7,dot(normal,rd)); totalEmissiveRadiance+=uRim*rk*.85*(.35+.65*uSun)+uTeam*fr*.05; }
 totalEmissiveRadiance=mix(totalEmissiveRadiance,uFlashCol*1.1,uFlash); diffuseColor.rgb*=1.-uFlash*.8;
 if(uDis>0.) totalEmissiveRadiance+=uDisCol*3.*smoothstep(uDis+.09,uDis,disN);`)
       .replace('#include <opaque_fragment>', `if(uGhost>0.){ vec3 vd=normalize(vViewPosition); float fr=pow(1.-clamp(dot(normal,vd),0.,1.),1.5); outgoingLight=mix(outgoingLight,uTeam*(.5+1.6*fr),.45); diffuseColor.a=uGhost*(.45+.55*fr);}
