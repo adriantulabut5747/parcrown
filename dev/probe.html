@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>probe</title><pre id="o" style="font:14px monospace"></pre><script>
+const o=document.getElementById('o');const L=(...a)=>{o.textContent+=a.join(' ')+'\n'};
+for(const k of ['webgl','webgl2']){const g=document.createElement('canvas').getContext(k);L(k,!!g,g?g.getParameter(g.VERSION):'')}
+L('gpu',!!navigator.gpu,'dpr',devicePixelRatio,innerWidth,innerHeight,'touch',navigator.maxTouchPoints,'audio',typeof AudioContext, navigator.userAgent);
+const U='wss://cvdyhnrdmsvydfilberz.supabase.co/realtime/v1/websocket?apikey=sb_publishable_S2GsBaezeATRw3AAZCmkvA_UPNByZZN&vsn=1.0.0';
+function cl(n){const w=new WebSocket(U);const t='realtime:parcrown-probe';w.onopen=()=>{L(n,'open');w.send(JSON.stringify({topic:t,event:'phx_join',payload:{config:{broadcast:{ack:true,self:false},presence:{key:n}}},ref:'1',join_ref:'1'}))};
+w.onmessage=e=>{L(n,Math.round(performance.now()),e.data.slice(0,300))};w.onclose=e=>L(n,'close',e.code,e.reason);w.onerror=()=>L(n,'error');return w}
+const a=cl('A'),b=cl('B');setTimeout(()=>{for(let i=0;i<5;i++)setTimeout(()=>{L('send',Math.round(performance.now()));a.send(JSON.stringify({topic:'realtime:parcrown-probe',event:'broadcast',payload:{type:'broadcast',event:'t',payload:{i}},ref:String(10+i),join_ref:'1'}))},i*300)},3000);
+</script>
