@@ -1,0 +1,4 @@
+{ "name": "parcrown", "private": true, "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node tools/simtest.mjs" },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "^0.25.0", "gl": "10.0.0-rc.3", "@napi-rs/canvas": "^0.1.60", "pngjs": "^7.0.0" } }
