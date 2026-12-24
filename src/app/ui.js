@@ -1,10 +1,11 @@
 // The pieces every screen is made of: cards, buttons, icons, sheets and small notices.
 import { h, clear } from './dom.js'; import { url } from './files.js'; import { CARDS, RARE } from '../cards.js'; import { save, need, canRaise, owned } from './save.js'; import { sfx, buzz } from './audio.js';
 export const icon = (n, cls = '') => h('img.ic', { src: url(`ui/i_${n}.webp`), alt: '', draggable: false, class: 'ic ' + cls });
-export const art = (c, big) => url(`c/${c}${big ? '' : '_s'}.webp`);
+export const art = (c, k = '_s') => url(`k/${c}${k}.webp`);  // k: '' the large card, '_s' the hand, '_d' the spent one, '_p' the wide painting
 // o: { lv, small, bare, prog, lock, fresh, name }
-export function cardEl(c, o = {}) {
-  const C = CARDS[c], s = o.small !== false; return h('div', { class: `card r${C.rare}${o.lock ? ' lock' : ''}`, 'data-c': c }, h('img.art', { src: art(c, !s), alt: C.name, draggable: false, decoding: 'async' }), h('img.fr', { src: url(`ui/frame${C.rare}${s ? '_s' : ''}.webp`), alt: '', draggable: false }), !o.nocost && h('span.cost', h('b', String(C.cost))), o.lv && h('span.lv', h('b', String(o.lv))), o.lock && icon('lock', 'lk'), o.fresh && h('span.new', 'New'), o.prog && prog(c));
+export function cardEl(c, o = {}) {  // the picture holds the frame, the figure that steps out of it and the cost
+  const C = CARDS[c], im = (k, cls) => h('img', { class: cls, src: art(c, k), alt: k === '_d' ? '' : `${C.name}, ${C.cost} Ink`, draggable: false, decoding: 'async' });
+  return h('div', { class: `card r${C.rare}${o.lock ? ' lock' : ''}`, 'data-c': c }, o.hand && im('_d', 'spent'), im(o.lock ? '_d' : o.small === false ? '' : '_s', 'art'), o.lv && h('span.lv', h('b', `Lv ${o.lv}`)), o.lock && icon('lock', 'lk'), o.fresh && h('span.new', 'New'), o.prog && prog(c));
 }
 export function prog(c) { const o = owned(c); if (!o) return null; const n = need(c, o.lv), k = n ? Math.min(1, o.n / n) : 1, up = canRaise(c); return h('div.prog' + (up ? '.up' : ''), h('i', { style: { transform: `scaleX(${k})` } }), h('b', n ? `${o.n}/${n}` : 'Top'), up && icon('up')); }
 export const tap = (f, s = 'tap') => (e) => { sfx(s); buzz(8); f(e); };

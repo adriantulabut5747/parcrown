@@ -120,11 +120,16 @@ def ribbon():  # a hanging cloth band for big words
     d = rr(s, 0, 14, 520, 128, 12); s.lay(d, 14 + bev(d, 6, 6) + 2.0 * np.sin(s.x * .028) + .6 * s.n1, lambda s: (hexc('#c08f3a') * (1 + .16 * s.n2 + .1 * s.fine)[..., None], .5, .55), False); g = rr(s, 0, 14, 512, 100, 4); s.lay(g, s.z - 1, lambda s: (hexc('#221a14') * (1 + .3 * s.n2 + .3 * s.fine)[..., None], .7, 0.), False); return s
 
 # ---- the battle tray ----
+def oakx(s, tone='#5e3519'):  # warm oak boards lying across
+    x, y = s.x.ravel(), s.y.ravel(); q = np.stack([x / 230, y / 26, 0 * x + s.s0], 1).astype(np.float32); g = fbm(q, 1.2, 5, 31).reshape(s.h, s.w); r = np.abs(np.sin((g * 4.6 + s.y / 60) * 3.1)); f = noise(np.stack([x / 26, y / 2.6, 0 * x], 1).astype(np.float32), 1, 8).reshape(s.h, s.w); return hexc(tone) * (1 - .46 * (1 - r) - .34 * np.clip(f, 0, 1) + .22 * g)[..., None], .40 + .22 * (1 - r), 0.0
 @piece
-def tray():
-    W, H = 1236, 560; s = P(W, H, 21); top = s.y - (H / 2 - 26 - 16 * np.cos(np.clip(s.x / W * 2, -1, 1) * np.pi) * -1); d = np.maximum(top, np.abs(s.x) - W / 2 - 40); s.lay(d, bev(d, 16, 14), gold, False); g = d + 20; s.lay(g, 10 + .8 * s.n1, lambda s: lacq(s, '#0e0b08', .46), False); q = np.abs(d + 32) - 1.8; s.lay(q, 10 + bev(q, 2.6, 1.8), lambda s: gold(s, '#a87b34', .36))
-    for i in range(4): q = rr(s, -268 + i * 246 + 22, 26, 232, 288, 26); s.lay(q, 10 - bev(q, 9, 8), lambda s: lacq(s, '#0c0a08', .5), False); q = np.abs(q) - 2.2; s.lay(q, 10 + bev(q, 3, 2), lambda s: gold(s, '#8d6632', .36))
-    q = rr(s, -506, -22, 150, 186, 20); s.lay(q, 10 - bev(q, 9, 8), lambda s: lacq(s, '#0c0a08', .5), False); q = np.abs(q) - 2; s.lay(q, 10 + bev(q, 3, 2), lambda s: gold(s, '#8d6632', .36)); return s
+def tray():  # an oak board with a gold lip; four velvet places for the hand and a small one for the next card
+    W, H = 1236, 560; s = P(W, H, 21); s.s0 = 3; top = s.y - (H / 2 - 26 - 16 * np.cos(np.clip(s.x / W * 2, -1, 1) * np.pi) * -1); d = np.maximum(top, np.abs(s.x) - W / 2 - 40); s.lay(d, bev(d, 18, 15), gold, False); g = d + 22; s.lay(g, 9 + 1.6 * s.n1, oakx, False)
+    for i, y in enumerate((60, -120)): q = np.abs(s.y - y + 3 * s.n1) - 1.6; s.lay(np.maximum(q, d + 26), 4 + 0 * q, lambda s: lacq(s, '#1a0d06', .7), False)
+    velvet = lambda s: (mix(hexc('#17336e'), hexc('#0a1736'), ss(-150, 150, s.y - 25)[..., None]) * (1 + .22 * s.n1 + .35 * s.fine)[..., None], .85, 0.)
+    def well(x, y, w, h, r): q = rr(s, x, y, w + 14, h + 14, r + 7); s.lay(q, 9 + bev(q, 9, 7), gold); q = rr(s, x, y, w, h, r); s.lay(q, 2 - bev(q, 8, 10), velvet, False)
+    for i in range(4): well(-272 + i * 250, 25, 228, 288, 24)
+    well(-507, -26, 146, 184, 18); return s
 @piece
 def tube():  # the frame of the Ink glass, open in the middle: 980 x 96
     s = P(980, 96, 22); o = rr(s, 0, 0, 968, 84, 40); i = -rr(s, 0, 0, 940, 56, 27); d = np.maximum(o, i); s.lay(d, np.minimum(bev(o, 12, 8), 3 + bev(i, 9, 6)), gold, False)

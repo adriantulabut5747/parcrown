@@ -130,12 +130,28 @@ def frame(J, cp):  # looks at the first figure and picks the lens so it fills th
     cp = V(*cp); B = []
     for n_, f_ in J['files']: v = np.fromfile(f'{P_}/{f_}.v', np.float32).reshape(-1, 6)[:, :3]; B.append(v[::7])
     m = B[0]; k = J.get('with', .45); cl = (m.min(0) + m.max(0)) / 2; P = [m] + [cl + (b - cl) * (1 if J.get('all') else k) for b in B[1:]]; P = np.concatenate(P)
+    if 'near' in J: dd = np.linalg.norm(P - cp, axis=1); P = P[dd < np.quantile(dd, J['near'])]; cl = (P.min(0) + P.max(0)) / 2
+    if 'crop' in J: P = P[(P[:, 1] > J['crop'][0]) & (P[:, 1] < J['crop'][1])]; cl = (P.min(0) + P.max(0)) / 2
     for _ in range(4):
         d = cl - cp; L = np.linalg.norm(d); d = d / L; r = np.cross(d, (0, 1, 0)); r = r / np.linalg.norm(r); u = np.cross(r, d); q = P - cp; z = q @ d; x, y = (q @ r) / z, (q @ u) / z; cx, cy = (np.percentile(x, 1) + np.percentile(x, 99)) / 2, (np.percentile(y, .5) + np.percentile(y, 99.5)) / 2; cl = cl + r * cx * L + u * (cy - J.get('up', 0)) * L
     hy = (np.percentile(y, 99.5) - np.percentile(y, .5)) / 2; hx = (np.percentile(x, 99) - np.percentile(x, 1)) / 2; h = max(hy / J.get('fy', .80), hx / (J.get('fx_', .92) * W / H)); zm = (m - cp) @ d; return tuple(cl), math.degrees(2 * math.atan(h * J.get('zoom', 1))), float(np.percentile(zm, 22))
+def hero(c, J):  # the figure of a hand card alone, lit like a studio portrait: warm key, cool fill, two hard lights from behind in the colour of its card
+    clear(); GLOW.clear(); cp = J['cam'][0]; k = J.get('light', {}); sky(k.get('top', '#8fb0cc'), k.get('hor', '#e8dcc4'), k.get('low', '#2a2622'), k.get('env', .42)); L = np.array(cp); D = float(np.linalg.norm(L - (0, .8, 0))) / 4.2
+    for q_, (n_, f_) in enumerate(J['files']):
+        figure(n_, f_)
+        if os.environ.get('HAIR', '1') == '1': coat(n_, f_, P_, f'{P_}/{n_}_a.png', J['u'][q_][6] if len(J['u'][q_]) > 6 else 1, .55 if q_ else 1)
+    if 'net' in J: netmesh(J['net'][:3], J['net'][3])
+    cl, fov, foc = frame(J, cp); q = k.get('k', 1); rc = lin(k.get('rim', '#cfe6ff')); at_ = tuple(cl); s_ = k.get('side', -1); z0 = cl[2]
+    area((s_ * 2.6, cl[1] + 2.5, z0 + 3.0), 250 * q * k.get('key', 1), lin(k.get('keyc', '#ffe3ba')), 1.5, at_); o_ = area((-s_ * 3.0, cl[1] + .3, z0 + 2.6), 62 * q, lin(k.get('fill', '#9cc4e6')), 2.6, at_)
+    for x_, p_ in ((-s_ * 2.0, 470), (s_ * 2.2, 290)): o_ = area((x_, cl[1] + 1.5, z0 - 2.3), p_ * q * k.get('rk', 1), rc, .9, at_)
+    o_ = area((0, cl[1] - 1.7, z0 + 1.6), 26 * q, rc, 2.0, at_)
+    if c == 'h_furnace': area((.2, .8, 1.2), 60, lin('#ff7a2a'), .5, (0, 0, 3))
+    cm = cam(cp, cl, fov, W, H, SC); bpy.context.view_layer.update(); cm.matrix_world = cm.matrix_world @ mathutils.Matrix.Rotation(math.radians(J.get('roll', 0)), 4, 'Z'); cycles(SPP, True, 4); sc = bpy.context.scene; sc.render.film_transparent = True; vl = sc.view_layers[0]; vl.use_pass_z = True
+    sc.render.image_settings.media_type = 'MULTI_LAYER_IMAGE' if hasattr(sc.render.image_settings, 'media_type') else sc.render.image_settings.file_format; sc.render.filepath = os.path.abspath(f'{R_}/cards/{c}.exr'); sc.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; bpy.ops.render.render(write_still=True)
 def scene(c):
     global KIND, CAMC, rs, W, H, TEAM, SMOOTH; J = json.load(open(f'{P_}/{c}.json')); W, H = J.get('size', (512, 640)); TEAM = J.get('team', '#2f7df0'); clear(); rs = np.random.RandomState(sum(map(ord, c)) * 7); globals()['rs'] = rs; KIND = J['set']; SMOOTH = J.get('smooth', 0); (cp, cl, fov, foc) = J['cam']; CAMC = cp; GLOW.clear()
     t, h, g, p = J['sky']; sky(t, h[:7], g, p); s = J['sun']; sun(s[:3], s[3], lin(s[4]), 2.0)
+    if J.get('hero'): return hero(c, J)
     if 'key' in J: k = J['key']; area(k[:3], k[3], lin(k[4]), 1.8)
     n = 330; xs, zs = np.linspace(-9, 9, n, dtype=np.float32), np.linspace(-14, max(4.2, cp[2] + .6), n, dtype=np.float32); X, Q = np.meshgrid(xs, zs); hh, col, ro = ground(X.ravel(), Q.ravel()); i = np.arange(n * n, dtype=np.int32).reshape(n, n); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); d = np.zeros((n * n, 4), np.float32); d[:, 0] = ro
     if GLOW: d[:, 3] = GLOW[0] * .8
