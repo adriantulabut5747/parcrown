@@ -1,10 +1,8 @@
 // The arena: one path-traced picture laid behind everything, with the height of every point, so live things can walk behind walls, throw
 // shade on it, wade in its river and light it up. Water, wind, falling water and clouds are done here, on top of the picture.
 import * as THREE from 'three';
-export const TILT = 55 * Math.PI / 180, DIST = 90, FW = 11.8, FV = 24.6, ST = Math.sin(TILT), CT = Math.cos(TILT), NEAR = 60, FAR = 125, WATER = -0.34;
+import { TILT, DIST, FW, FV, ST, CT, NEAR, FAR, WATER, project, unproject } from './place.js'; export { TILT, DIST, FW, FV, ST, CT, NEAR, FAR, WATER, project, unproject };
 export const UP = new THREE.Vector3(0, CT, -ST), EYE = new THREE.Vector3(0, DIST * ST, DIST * CT);
-export function project(x, y, z) { const ry = y - EYE.y, rz = z - EYE.z, zc = -ry * ST - rz * CT; return [x / zc * DIST, (ry * CT - rz * ST) / zc * DIST]; }
-export function unproject(sx, sy, h = 0) { const py = sy * CT, pz = -sy * ST, t = (h - EYE.y) / (py - EYE.y); return [sx * t, EYE.z + t * (pz - EYE.z)]; }
 
 const VERT = `varying vec2 vS; uniform vec4 uView; void main(){ vS=uView.xy+position.xy*uView.zw; gl_Position=vec4(position.xy,1.,1.); }`;
 const FRAG = `

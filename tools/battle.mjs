@@ -1,6 +1,6 @@
 // Stills of a real battle: node tools/battle.mjs out.png t1,t2,.. (seconds)   env: W H ARENA SEED ME DIR LV DECK0 DECK1 PLAY (card@x,y@sec;...)
 import { renderer, shot, pixels, buf, THREE, createCanvas, fs } from './glnode.mjs'; import { Kit } from '../src/gfx/kit.js'; import { BattleView } from '../src/gfx/view.js'; import { createBattle, step, INK_MAX } from '../src/sim.js'; import { Bot } from '../src/bot.js'; import { IDS, CARDS } from '../src/cards.js';
-const E = process.env, out = process.argv[2], T = process.argv[3].split(',').map(Number), W = +(E.W || 412), H = +(E.H || 915), D = E.DIR || 'work/pack', me = +(E.ME || 0), A = E.ARENA || 'rootwater';
+const E = process.env, out = process.argv[2], T = process.argv[3].split(',').map(Number), W = +(E.W || 412), H = +(E.H || 915), D = E.DIR || 'assets', me = +(E.ME || 0), A = E.ARENA || 'rootwater';
 const io = { buf: async (p) => buf(`${D}/${p}`), pixels: (p) => pixels(`${D}/${p}`), json: async (p) => JSON.parse(fs.readFileSync(`${D}/${p}`)), warn: (e) => console.log('no', String(e).slice(0, 90)) };
 let seed = +(E.SEED || 5); const rn = () => (seed = (seed * 16807) % 2147483647) / 2147483647, deck = () => IDS.slice().sort(() => rn() - 0.5).slice(0, 8); const decks = [E.DECK0 ? E.DECK0.split(',') : deck(), E.DECK1 ? E.DECK1.split(',') : deck()];
 const S = createBattle({ seed: 7, decks, levels: [{}, {}] }), bots = [0, 1].map((t) => new Bot(+(E.LV || 2), t, 11 + t)); const { r, gl } = renderer(W, H); r.toneMapping = THREE.NeutralToneMapping; r.info.autoReset = false;

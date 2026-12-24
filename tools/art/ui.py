@@ -191,6 +191,51 @@ def f_star(s, m): st(s, pg(s, [(math.sin(i * math.pi / 5) * (58 if i % 2 == 0 el
 for n_, f_ in list(globals().items()):
     if n_.startswith('f_'): icon(f_, n_[2:])
 
+# ---- the name, the table the cards lie on, the bar at the bottom, the Ink itself, a hand that points ----
+FONT = '/home/user/fonts/ttf/'
+def letters(s, text, font, size, x=0, y=0, track=0, arch=0):  # a word as a shape: minus inside
+    k = 2; im = Image.new('L', (s.w * k, s.h * k), 0); d = ImageDraw.Draw(im); f = ImageFont.truetype(font, size * k); W = sum(d.textlength(c, font=f) + track * k for c in text) - track * k; X = s.w * k / 2 + x * k - W / 2
+    for c in text: w = d.textlength(c, font=f); t = (X + w / 2 - s.w * k / 2) / (W / 2); d.text((X + w / 2, s.h * k / 2 - y * k + arch * k * t * t), c, font=f, fill=255, anchor='ms'); X += w + track * k
+    m = np.asarray(im) > 127; e = (edt(~m) - edt(m)) / k; return blur(e, 1.0)[::k, ::k].astype(np.float32)
+@piece
+def logo():
+    s = P(1200, 470, 51); d = letters(s, 'PARCROWN', FONT + LOGO, 184, 0, -132, 3, 22); o = smn(d - 13, d - 13, 1); s.lay(blur(o, 2), 0 + bev(o, 16, 12), lambda s: gold(s, '#8a5a22', .34)); s.lay(d - 6, 12 + 0 * d, lambda s: lacq(s, '#2a0f08', .3), False); t = ss(-160, 20, s.y)
+    s.lay(d, 12 + bev(d, 22, 13), lambda s: (mix(hexc('#d9862a'), hexc('#ffd676'), t[..., None]) * (1 + .1 * s.n1)[..., None], .2 + .1 * ss(-.2, .5, s.n2), 1.), False)
+    crownlet(s, 0, 146, 1.75, 6, gold); q = pg(s, [(a * 1.75, b * 1.75 + 146) for a, b in ((-44, -14), (44, -14), (52, 24), (27, 6), (0, 36), (-27, 6), (-52, 24))]) + 7; s.lay(q, 13 + dome(q, 7, 20), lambda s: lacq(s, '#2f7bf5', .16), False); q = rr(s, 0, 146 - 47, 162, 23, 9); s.lay(q, 18 + bev(q, 8, 8), pale); [s.lay(q := el(s, a, 146 - 48, 10, 7), 24 + dome(q, 8, 8), lambda s: lacq(s, '#dd3a28', .18)) for a in (-54, 0, 54)]
+    for x in (-1, 1): q = path(s, [(x * 108, 112), (x * 190, 126), (x * 262, 104), (x * 330, 112 - 26)], 5.5, 8, 1.6); st(s, q, 10, 5, 2, gold); q = path(s, [(x * 150, 122), (x * 196, 148), (x * 236, 146), (x * 232, 132)], 4, 8, 1.6); st(s, q, 8, 4, 2, gold)
+    return s
+@piece
+def table():  # dark old oak
+    s = P(824, 1784, 61); rng = np.random.default_rng(4); xs = [-412]; 
+    while xs[-1] < 412: xs.append(xs[-1] + rng.uniform(118, 196))
+    y = s.y / 60; wob = 5 * fbm(np.stack([s.y.ravel() / 160, np.zeros(s.w * s.h), np.zeros(s.w * s.h)], 1).astype(np.float32), 1, 3, 9).reshape(s.h, s.w)
+    z = np.zeros((s.h, s.w), np.float32); c = np.zeros((s.h, s.w, 3), np.float32); ro = np.zeros((s.h, s.w), np.float32)
+    for i in range(len(xs) - 1):
+        a, b = xs[i] + wob * (.5 + .3 * i), xs[i + 1] + wob * (.5 + .3 * (i + 1)); m = (s.x >= a) & (s.x < b); u = (s.x - (a + b) / 2) / 60; ky, kx = rng.uniform(-12, 12), rng.uniform(-.5, .5); kn = np.exp(-(((u - kx) / .30) ** 2 + ((y - ky) / .55) ** 2)); q = np.stack([(u + kn * .9 * np.sign(u - kx)).ravel() * 3.6 + i * 7, y.ravel() * .13 + i * 3, np.full(s.w * s.h, i * 5.)], 1).astype(np.float32)
+        g = fbm(q, 1.4, 5, 20 + i).reshape(s.h, s.w); r_ = np.abs(np.sin((g * 5.5 + u * 1.3 + kn * 5) * 3.1)); fi = noise(q * V(9, 3, 1), 3, 60 + i).reshape(s.h, s.w); e = np.minimum(s.x - a, b - s.x); base = hexc(('#5a3a22', '#4c3120', '#63432a', '#533420')[i % 4]) * rng.uniform(.85, 1.1)
+        z = np.where(m, 7 * ss(0, 7, e) + 2.2 * g + 1.6 * r_ - 2.2 * np.clip(fi - .15, 0, 1) - 3 * kn, z); cc = base * (1 - .42 * (1 - r_) - .35 * np.clip(fi, 0, 1) - .6 * kn + .25 * g)[..., None]; cc = cc * mix(.35, 1, ss(0, 9, e))[..., None]; c = np.where(m[..., None], cc, c); ro = np.where(m, .46 + .25 * (1 - r_), ro)
+    v = np.hypot(s.x / 560 + .22, (s.y - 260) / 1180); s.z = z.astype(np.float32); s.c = np.clip(c * mix(1.0, .22, ss(.15, 1.0, v))[..., None], 0, 1).astype(np.float32); s.r = ro.astype(np.float32); s.d = np.full((s.h, s.w), -9, np.float32); return s
+@piece
+def nav():  # under the three doors of the game: 1236 x 270
+    W, H = 1236, 270; s = P(W, H, 62); d = np.maximum(s.y - (H / 2 - 22), np.abs(s.x) - W / 2 - 40); s.lay(d, bev(d, 14, 12), gold, False); g = d + 17; s.lay(g, 9 + 1.2 * s.n1, leather, False); q = np.abs(d + 27) - 1.6; s.lay(q, 9 + bev(q, 2.6, 1.8), lambda s: gold(s, '#a87b34', .36))
+    for x in (-206, 206): q = np.maximum(np.abs(s.x - x) - 2.4, np.abs(s.y + 10) - 82); s.lay(q, 9 + bev(q, 4, 3), lambda s: gold(s, '#8d6632', .36)); q = pg(s, [(x - 9, -10), (x, 4), (x + 9, -10), (x, -24)]) - 1; s.lay(q, 9 + bev(q, 7, 6), pale)
+    return s
+@piece
+def tabon():  # behind the door you are in: 400 x 220
+    s = P(400, 220, 63); d = rr(s, 0, 0, 384, 200, 22); s.lay(d, bev(d, 10, 8), gold, False); g = rr(s, 0, 0, 364, 180, 14); s.lay(g, 5 + 1.0 * s.n1, lambda s: (mix(hexc('#1b3f8f'), hexc('#0c1f4e'), ss(-90, 90, s.y)[..., None]) * (1 + .3 * s.n1 + .15 * s.fine)[..., None], .5, 0.), False); return s
+@piece
+def inkfill():  # what is in the tube, repeating along x: 376 x 60
+    s = P(376, 60, 64); a = s.x / 376 * 2 * np.pi; q = np.stack([np.cos(a).ravel() * 1.6, np.sin(a).ravel() * 1.6, s.y.ravel() / 34], 1).astype(np.float32); f = fbm(q, 1.6, 4, 5).reshape(s.h, s.w); g = f; d = np.abs(s.y) - 30; k = np.sqrt(np.clip(1 - (s.y / 31) ** 2, 0, 1)); s.lay(d, 24 * k + 1.5 * f, lambda s: (mix(hexc('#0a2a86'), hexc('#3f97ff'), np.clip(.45 + .8 * f + .25 * s.y / 30, 0, 1)[..., None]), .1, 0.), False); s.d = np.full((s.h, s.w), -9, np.float32); return s
+@piece
+def hand():  # a gauntlet that shows what to do, its finger tip at the top left
+    s = P(240, 270, 65); M = lambda s: gold(s, '#f0c878', .26); cu = lambda s: lacq(s, '#2456b8', .3)
+    q = pg(s, [(-8, -58), (72, -40), (86, -104), (4, -114)]) - 8; st(s, q, 24, 24, 0, cu); q = ln(s, (-12, -62), (78, -44), 13); st(s, q, 30, 12, 0, M)
+    q = smn(el(s, 32, -14, 50, 44), rr(s, 28, -30, 74, 50, 18), 14); st(s, q, 32, 34, 0, paper2)
+    for i, (x, y) in enumerate(((66, 10), (48, 26), (24, 34))): q = ln(s, (x - 6, y - 28), (x, y), 15); st(s, q, 36 - i * 1, 15, 4 + i * 3, paper2)
+    q = path(s, [(-2, -2), (-30, 36), (-56, 80)], 18, 6, 15); st(s, q, 34, 16, 12, paper2); q = path(s, [(8, -34), (-18, -14), (-30, 6)], 16, 6, 13); st(s, q, 30, 14, 16, paper2); return s
+def paper2(s): return hexc('#f4e2c0') * (1 + .10 * s.n1 + .05 * s.fine)[..., None], .5, 0.0
+LOGO = 'eczar-800.ttf'
+
 def studio():
     w = bpy.data.worlds.new('w'); bpy.context.scene.world = w; n, l = nodes(w); H, W = 256, 512; v, u = np.mgrid[0:H, 0:W]; el_ = (v + .5) / H * np.pi - np.pi / 2; az = (u + .5) / W * 2 * np.pi - np.pi  # Blender: +x at the middle, z up
     d = np.stack([np.cos(el_) * np.cos(az), -np.cos(el_) * np.sin(az), np.sin(el_)], -1)

@@ -1,0 +1,18 @@
+// Sound: one file with every short sound, three pieces of music, and the little buzz in the hand.
+import { save } from './save.js'; import { has, url, io } from './files.js';
+let ctx = null, sG, mG, bank = null, map = null, cur = null, want = undefined; const last = {}, tracks = {}, rr = {};
+export function unlock() { if (ctx) { if (ctx.state !== 'running') ctx.resume?.(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ctx = new A({ latencyHint: 'interactive' }); } catch { return; } const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 5; comp.attack.value = 0.003; comp.release.value = 0.16; comp.connect(ctx.destination); sG = ctx.createGain(); mG = ctx.createGain(); sG.connect(comp); mG.connect(comp); levels(); load(); if (want !== undefined) { const w = want; want = undefined; music(w); } }
+export function levels() { if (!ctx) return; sG.gain.value = save.set.sfx ** 1.6 * 1.1; mG.gain.value = save.set.music ** 1.6 * 0.62; }
+const decode = async (p) => { const b = await io.buf(p); return new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)); };
+async function load() { if (!has('s/sfx.mp3')) return; try { map = await io.json('s/sfx.json'); bank = await decode('s/sfx.mp3'); } catch (e) { console.warn('sound', e); } }
+// name: a sound, or the first word of one (hit_slash, else hit). x: -1 left to 1 right.
+export function sfx(name, { x = 0, vol = 1, rate = 1, big = false, far = 0 } = {}) {
+  if (!bank || ctx.state !== 'running' || save.set.sfx <= 0.01) return; let m = map[name]; if (!m) { m = map[name.split('_')[0]]; if (!m) return; } const now = ctx.currentTime, gap = m.g || 0.05; if (now - (last[name] || -9) < gap) return; last[name] = now;
+  let i = 0; if (m.v.length > 1) { i = rr[name] = ((rr[name] ?? (Math.random() * 9 | 0)) + 1) % m.v.length; } const [a, d] = m.v[i], s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = bank; s.playbackRate.value = rate * (big ? 0.9 : 1) * (1 + (Math.random() - 0.5) * (m.r ?? 0.08)); g.gain.value = vol * (m.k ?? 1) * (far ? 0.6 : 1) * (0.92 + Math.random() * 0.16); let o = g; if (ctx.createStereoPanner && Math.abs(x) > 0.05) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-0.7, Math.min(0.7, x * 0.6)); g.connect(p); o = p; } s.connect(g); o.connect(sG); s.start(now, a, d); s.onended = () => o.disconnect();
+}
+export async function music(name) {
+  if (want === name) return; want = name; if (!ctx) return; const go = async () => { if (!name || !has(`s/${name}.mp3`)) return null; try { return tracks[name] || (tracks[name] = await decode(`s/${name}.mp3`)); } catch { return null; } }; const b = await go(); if (want !== name) return; const t = ctx.currentTime; if (cur) { const c = cur; c.g.gain.cancelScheduledValues(t); c.g.gain.setValueAtTime(c.g.gain.value, t); c.g.gain.linearRampToValueAtTime(0, t + (name === 'last' ? 0.35 : 0.9)); c.s.stop(t + 1); cur = null; } for (const k in tracks) if (k !== name && !(name === 'battle' && k === 'last')) delete tracks[k];
+  if (!b) return; const s = ctx.createBufferSource(), g = ctx.createGain(), M = (map || {})['~' + name]; s.buffer = b; s.loop = true; if (M) { s.loopStart = M[0]; s.loopEnd = M[1]; } g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + (name === 'last' ? 0.1 : 0.8)); s.connect(g); g.connect(mG); s.start(t, M ? M[0] : 0); cur = { s, g };
+}
+export const buzz = (p) => { if (save.set.vib && navigator.vibrate && navigator.userActivation?.hasBeenActive !== false) try { navigator.vibrate(p); } catch { /* not every phone */ } };
+document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend?.(); else ctx.resume?.(); });

@@ -114,7 +114,7 @@ def scene(c):
     for n_, f_ in J['files']: figure(n_, f_)
     if 'net' in J: netmesh(J['net'][:3], J['net'][3])
     if c == 'furnace': area((.2, .8, 1.2), 60, lin('#ff7a2a'), .5, (0, 0, 3)); area((0, 2.4, 0), 40, lin('#ff8a3a'), .6, (0, 0, -3))
-    cm = cam(cp, cl, fov, W, H, SC); cm.data.dof.use_dof = True; cm.data.dof.focus_distance = foc; cm.data.dof.aperture_fstop = {'stormfort': 2.4, 'field': 1.2}.get(KIND, .62); cycles(SPP, True, 5); sc = bpy.context.scene; vl = sc.view_layers[0]; vl.use_pass_z = True; sc.render.image_settings.media_type = 'MULTI_LAYER_IMAGE' if hasattr(sc.render.image_settings, 'media_type') else sc.render.image_settings.file_format; sc.render.filepath = os.path.abspath(f'{R_}/cards/{c}.exr'); sc.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; bpy.ops.render.render(write_still=True)
+    cm = cam(cp, cl, fov * 1.33, W, H, SC); cm.data.dof.use_dof = True; cm.data.dof.focus_distance = foc; cm.data.dof.aperture_fstop = {'stormfort': 2.4, 'field': 1.2}.get(KIND, 1.25); cycles(SPP, True, 5); sc = bpy.context.scene; vl = sc.view_layers[0]; vl.use_pass_z = True; sc.render.image_settings.media_type = 'MULTI_LAYER_IMAGE' if hasattr(sc.render.image_settings, 'media_type') else sc.render.image_settings.file_format; sc.render.filepath = os.path.abspath(f'{R_}/cards/{c}.exr'); sc.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; bpy.ops.render.render(write_still=True)
 for c in NAMES:
     t0 = time.time()
     try: scene(c); print('CARD', c, round(time.time() - t0, 1), flush=True)
