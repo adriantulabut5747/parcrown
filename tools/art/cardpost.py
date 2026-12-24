@@ -1,5 +1,5 @@
 # Finishes the card pictures: haze, light, sprays and grade over the painted scene. python3 cardpost.py card,card [out dir]
-import sys, os, json, math, numpy as np, OpenEXR; from PIL import Image; from scipy.ndimage import gaussian_filter as G, median_filter, map_coordinates as MC, zoom, affine_transform
+import sys, os, json, math, numpy as np, OpenEXR; from PIL import Image; from scipy.ndimage import gaussian_filter as G, distance_transform_edt as DT, map_coordinates as MC, zoom, affine_transform
 R = os.path.dirname(os.path.abspath(__file__)) + '/../../'; W, H = 512, 640
 A = np.asarray(Image.open(R + 'work/fx/fx.png').convert('RGBA')).astype(np.float32) / 255; C = A.shape[0] // 8; J = json.load(open(R + 'work/cards/spec.json'))
 lin = lambda h: np.array([(lambda c: c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)], np.float32)
@@ -10,21 +10,32 @@ def load(c):
     m = P['ViewLayer.Mist'].astype(np.float32)
     if I.shape[0] != H: k = H / I.shape[0]; I = np.stack([zoom(I[..., i], k, order=1) for i in range(3)], -1); z = zoom(z, k, order=0); m = zoom(m, k, order=1)
     return np.nan_to_num(I), z, m.reshape(H, W)
+def split(I, z, m):  # how much of each pixel is sky (from the averaged mist, since depth is one sample), the light of the things alone, the sky's own colour, and the things' own mist
+    q = (z > 1e6).astype(np.float32); g = G(q, 2.2); thing, open_ = g < .02, g > .98
+    if not open_.any() or not thing.any(): return I * (1 - q[..., None]), I, m, q
+    near = lambda ok, a: (lambda i: a[i[0], i[1]])(DT(~ok, return_distances=False, return_indices=True))
+    mo = np.where(thing, m, near(thing, m)); mo = np.minimum(mo, .96); Is = np.where(open_[..., None], I, near(open_, I)); k = np.clip((m - mo) / (1 - mo), 0, 1); k = np.where(open_, 1, np.where(thing, 0, k)).astype(np.float32)
+    wide = ss(.45, .8, G(((k > .04) & (k < .96)).astype(np.float32), 2.5)); k = k * (1 - wide) + G(k, 1.5) * wide
+    return np.maximum(I - Is * k[..., None], 0), Is, mo, k
 class P:
     def __init__(s, I, z, foc): s.I, s.z, s.f = I, z, foc
-    def spr(s, cell, x, y, size, rot=0, col=(1, 1, 1), a=1, add=0, blur=0, d=None, asp=1, h=1, shade=1):  # x, y as parts of the picture; size in px at full height; d is depth, nearer things hide it
+    def spr(s, cell, x, y, size, rot=0, col=(1, 1, 1), a=1, add=0, blur=0, d=None, asp=1, h=1, shade=1, end=0, thin=1):  # x, y as parts of the picture; size in px at full height; d is depth, nearer things hide it
         n = int(size * 1.5 * max(1, asp, h)) + int(blur * 4) + 4; cx, cy = x * W, y * H; x0, x1, y0, y1 = max(0, int(cx - n)), min(W, int(cx + n)), max(0, int(cy - n)), min(H, int(cy + n))
         if x1 <= x0 or y1 <= y0: return
         Y, X = yy[y0:y1, x0:x1] - cy, xx[y0:y1, x0:x1] - cx; c, q = math.cos(rot), math.sin(rot); u = (X * c + Y * q) / (size * asp); v = (-X * q + Y * c) / (size * h); r, k = divmod(cell, 8); px, py = (u + .5) * C, (v + .5) * C * h; ok = (u > -.49) & (u < .49) & (v > -.49) & (v < .49); L = MC(A[..., 0], [r * C + py, k * C + px], order=1, mode='nearest') * ok; al = MC(A[..., 3], [r * C + py, k * C + px], order=1, mode='nearest') * ok
+        if thin != 1: al = al ** thin
+        if end: al = al * ss(0, end, .5 - np.abs(v)) * ss(0, end, .5 - np.abs(u))  # fades out before the edge of its cell
         if blur: al = G(al, blur); L = G(L * 1.0, blur) / np.maximum(G(ok.astype(np.float32), blur), 1e-3)
         if d is not None: al = al * ss(d - .12, d + .02, s.z[y0:y1, x0:x1])
         al = (al * a)[..., None]; cc = np.asarray(col, np.float32) * ((1 - shade) + shade * (L * 1.35))[..., None]; T = s.I[y0:y1, x0:x1]; T *= 1 - al * (1 - add); T += cc * al
 def rnd(c): return np.random.default_rng(sum(map(ord, c)) * 13 + 5)
 def paint(c):
     global W, H, yy, xx
-    S = J[c]; W, H = S.get('size', (512, 640)); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); I, z, mist = load(c); foc = json.load(open(f'{R}work/cards/{c}.cam.json'))['foc']; r = rnd(c); sky = G(median_filter((z > 1e6).astype(np.float32), 5), .8); S['fx'] = S['fx'] if c in ('storm', 'watch', 'masked', 'fox', 'trapper', 'cog', 'furnace', 'trap') else [['clouds', '#fff6e6']] + S['fx']; I = np.minimum(I, 24)
-    hz = S['haze']; hc = lin(hz[0]); far = ss(.5, 1, mist); t = (1 - np.exp(-3 * mist)) * hz[1] * 1.25; I = I * (1 - t[..., None]) + hc * .95 * t[..., None]
-    tp, hr = lin(S['sky'][0]), lin(S['sky'][1]); sg = ss(.02, .60, yy / H)[..., None]; w_ = (far * (.35 if 'moon' in S or c == 'storm' else .8))[..., None]; n = np.asarray(Image.fromarray((r.random((9, 5)) * 255).astype('u1')).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255; I = I * (1 - w_) + (tp * .95 * (1 - sg) + hr * 1.15 * sg) * (.86 + .28 * n[..., None]) * w_
+    S = J[c]; W, H = S.get('size', (512, 640)); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); I, z, mist = load(c); foc = json.load(open(f'{R}work/cards/{c}.cam.json'))['foc']; r = rnd(c); S['fx'] = S['fx'] if c in ('storm', 'watch', 'masked', 'fox', 'trapper', 'cog', 'furnace', 'trap') else [['clouds', '#fff6e6']] + S['fx']; I = np.minimum(I, 24)
+    hz = S['haze']; hc = lin(hz[0]); tp, hr = lin(S['sky'][0]), lin(S['sky'][1]); sg = ss(.02, .60, yy / H)[..., None]; n = np.asarray(Image.fromarray((r.random((9, 5)) * 255).astype('u1')).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255; air = (tp * .95 * (1 - sg) + hr * 1.15 * sg) * (.86 + .28 * n[..., None])
+    Io, Is, mo, sky = split(I, z, mist)  # the things and the sky behind them are treated apart, so an out-of-focus edge never keeps a rim of the old sky
+    def far(I, m, k): t = ((1 - np.exp(-3 * m)) * hz[1] * 1.25)[..., None]; w = (ss(.5, 1, m) * (.35 if 'moon' in S or c == 'storm' else .8))[..., None]; return (I * (1 - t) + hc * .95 * t * k) * (1 - w) + air * w * k
+    I = far(Io, mo, 1 - sky[..., None]) + far(Is, np.ones_like(mo), 1) * sky[..., None]
     if 'moon' in S: x, y, m, mc = S['moon']; d = np.hypot(xx / W - x, (yy / H - (1 - y)) * H / W); n = G(r.random((H, W)).astype(np.float32), 9); n = (n - n.mean()) / n.std(); I += (np.where(sky > .01, ss(m * .5 + .006, m * .5 - .006, d), 0) * sky * (1 + .10 * n) * 1.5 + np.exp(-(d / m) ** 2 * 1.4) * .22 * (.35 + .65 * sky))[..., None] * lin(mc)
     if c == 'croc': l = I.mean(-1); q = G((G((l > .34) * (yy / H > .66) * 1., 2) > .12) * 1., 3); q = np.clip(q * 1.3, 0, 1)[..., None]; b = np.stack([G(I[..., i] * (1 - q[..., 0]), 26) for i in range(3)], -1) / np.maximum(G(1 - q[..., 0], 26), .02)[..., None]; rip = .9 + .22 * np.sin(yy / 5.5 + 2.2 * np.sin(xx / 47) + 1.2 * np.sin(xx / 19 + yy / 23))[..., None]; I = I * (1 - q) + b * rip * q
     p = P(I, z, foc); lx = -1 if S['sun'][0] < 0 else 1; U = r.uniform
@@ -76,8 +87,9 @@ def paint(c):
             for i in range(38 if dark else 24): y = U(-.02, .34) if dark else U(.04, .50); p.spr(int(r.integers(16, 20)), U(-.1, 1.1), y, U(110, 260) * (1 if dark else .5 + y), U(-.6, .6), base * (U(.55, 1.25) if dark else U(1.0, 1.7)), U(.35, .7) if dark else U(.3, .62), 0, U(3, 8), None, U(1.3, 2.2), shade=.75)
             p.I = hold * (1 - m[..., None]) + p.I * m[..., None]
         elif k == 'storm':
-            for x, y, s_, rot, cell, al in ((.50, .235, 175, .06, 50, 1), (.20, .16, 120, .3, 48, .55), (.83, .17, 130, -.28, 51, .6)): p.spr(cell, x, y, s_, rot, (1.5, 2.2, 3.4), al * .9, 1, 9, None, 1, 2, shade=0); p.spr(cell, x, y, s_, rot, (5, 6.4, 8), al, 1, .5, None, 1, 2, shade=0)
-            p.spr(20, .5, .47, 300, 0, (.5, .8, 1.5), .42, 1, 0, None, shade=0); p.spr(39, .5, .47, 150, .3, (2.0, 2.6, 3.6), 1, 1, 0, None, shade=0)
+            for x, y, s_, rot, cell, al in ((.50, .235, 175, .06, 50, 1), (.20, .16, 120, .3, 48, .55), (.83, .17, 130, -.28, 51, .6)):
+                p.spr(cell, x, y, s_, rot, (.16, .34, .9), al * .75, 1, 11, None, 1, 2, shade=0, end=.2); p.spr(cell, x, y, s_, rot, (.5, .85, 1.7), al * .7, 1, 2.2, None, 1, 2, shade=0, end=.12, thin=2.4); p.spr(cell, x, y, s_, rot, (4.6, 6.0, 8), al, 1, .5, None, 1, 2, shade=0, end=.06, thin=4.5)
+            p.spr(20, .5, .47, 260, 0, (.4, .7, 1.5), .34, 1, 0, None, shade=0); p.spr(39, .5, .47, 130, .3, (2.0, 2.6, 3.6), .9, 1, 0, None, shade=0)
             for _ in range(26): an = U(-2.9, -.2); d = U(.03, .2); p.spr(21, .5 + math.cos(an) * d, .5 + math.sin(an) * d * .8, U(16, 40), an, (2.4, 3.0, 4.0), .9, 1, 0, None, 1, .5, shade=0)
         elif k == 'rain':
             n = np.zeros((H, W), np.float32)

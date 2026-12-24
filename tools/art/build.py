@@ -38,7 +38,7 @@ def make(u, quick=False):
         hid = np.full(len(v), BIG, np.float32)
         for o in u.groups:
             if o != g: hid = np.minimum(hid, u.dist(o, v))
-        f = f[~(hid[f] < -0.008).all(1)]
+        if g not in ('blade', 'fan', 'shield'): f = f[~(hid[f] < -0.008).all(1)]  # what a hand holds swings free of the arm it hangs beside at rest
         if not len(f): continue
         q, inv = np.unique(f, return_inverse=True); raw[g] = (v[q], inv.reshape(-1, 3))
     area = {g: np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1).sum() * u.groups[g]['dens'] for g, (v, f) in raw.items()}; tot = sum(area.values())

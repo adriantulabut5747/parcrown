@@ -71,12 +71,12 @@ def tails(u, bone, base, d, m, n=2, L=0.22, w=0.03, names=('tail1', 'tail2'), g=
         for t in np.linspace(0, 1, 5): q = b + d * L * t * (1 - 0.14 * (i % 2)) + V(s * sp * (0.3 + t) + 0.012 * np.sin(t * 5 + i * 2 + seed), 0.012 * np.sin(t * 6 + i + seed), 0); pts.append((*q, w * (0.62 + 0.5 * t) * (1 if t < 1 else 0.75)))
         u.add(tube(pts, 5, flat=(tuple(fl), 0.30)), list(names), m, g=g, k=0.004)
 def katana(u, bone='wR', at=(-0.295, 0.355, 0.045), L=0.66, wrap=None, g='blade', d=1):
-    x, y, z = at; u.group(g, vox=0.0075, uv=0.85, dens=1.3)
-    c = [(x, y + 0.075 + t * L, z - 0.05 * t * t) for t in np.linspace(0, 1, 7)]
+    x, y, z = at; u.group(g, vox=0.0052, uv=0.85, dens=1.6)
+    c = [(x, y + 0.055 + t * L, z - 0.05 * t * t) for t in np.linspace(0, 1, 7)]
     out = [(p[2] - z + 0.021, p[1]) for p in c[:-1]] + [(c[-1][2] - z - 0.018, c[-1][1] + 0.03)] + [(p[2] - z - 0.021, p[1]) for p in c[::-1]]; out = [(a, b) for a, b in out]
-    def f(P): d2 = poly2(P[:, 2] - z, P[:, 1], np.array(out, np.float32)); th = 0.0105 * np.clip(1 - ((P[:, 2] - z + 0.05 * np.clip((P[:, 1] - y - 0.075) / L, 0, 1) ** 2) / 0.021), 0.35, 1.3); return np.maximum(d2 + 0.003, np.abs(P[:, 0] - x) - th)
+    def f(P): d2 = poly2(P[:, 2] - z, P[:, 1], np.array(out, np.float32)); th = 0.0125 * np.clip(1 - ((P[:, 2] - z + 0.05 * np.clip((P[:, 1] - y - 0.075) / L, 0, 1) ** 2) / 0.021), 0.45, 1.25); return np.maximum(d2 + 0.003, np.abs(P[:, 0] - x) - th)
     edge = lambda P, N: ss(0.004, 0.012, P[:, 2] - z + 0.05 * np.clip((P[:, 1] - y - 0.075) / L, 0, 1) ** 2 + 0.003 * np.sin(P[:, 1] * 60))
-    u.add(Shape(f, V(x - 0.02, y + 0.06, z - 0.09), V(x + 0.02, y + L + 0.13, z + 0.04)), bone, blend(metal('#7f8894', 0.24, 0.25), metal('#e9f1f7', 0.14, 0.0), edge), g=g, k=0)
+    u.add(Shape(f, V(x - 0.024, y + 0.04, z - 0.1), V(x + 0.024, y + L + 0.13, z + 0.045)), bone, blend(metal('#a3adb9', 0.34, 0.2), metal('#eef4f9', 0.26, 0.0), edge), g=g, k=0)
     u.add(cyl((x, y + 0.062, z), (x, y + 0.078, z), 0.043, 0.005), bone, gold(), g=g, k=0.001); u.add(cyl((x, y - 0.11, z), (x, y + 0.064, z), 0.0185, 0.006), bone, wrap or cloth('#23202a', weave=0), g=g, k=0.001)
     for i in range(6): u.add(tor((x, y - 0.092 + i * 0.028, z), 0.0175, 0.006, (0.35 if i % 2 else -0.35, 1, 0.3)), bone, cloth('#8f2a22', weave=0), g=g, k=0.001)
     u.add(ell((x, y - 0.115, z), (0.022, 0.012, 0.022)), bone, gold(), g=g, k=0.001)

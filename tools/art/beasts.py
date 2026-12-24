@@ -98,7 +98,11 @@ def monkeys():
     u.add(ell((0, 0.29, -0.04), (0.125, 0.12, 0.115)), 'hips', bel, k=0.05); u.add(ell((0, 0.44, 0.0), (0.135, 0.14, 0.11)), 'chest', bel, k=0.08); u.add(ell((0, 0.56, 0.03), 0.075), 'neck', fr, k=0.04)
     u.add(ell((0, 0.755, 0.05), (0.205, 0.185, 0.19)), 'head', fr, k=0.03); fm = lambda P, N: ss(1.05, 0.94, np.minimum(np.hypot((np.abs(P[:, 0]) - 0.066) / 0.085, (P[:, 1] - 0.785) / 0.088), np.hypot(P[:, 0] / 0.12, (P[:, 1] - 0.675) / 0.08))) * (P[:, 2] > 0.1)
     u.group('body'); u.add(ell((0, 0.755, 0.054), (0.2, 0.18, 0.2)), 'head', blend(fr, tn, fm), k=0.004, soft=0.002); u.add(ell((0, 0.68, 0.215), (0.098, 0.068, 0.07)), 'head', tn, k=0.03); u.add(ell((0, 0.632, 0.2), (0.072, 0.034, 0.06)), 'jaw', tn, k=0.012); u.add(ell((0, 0.725, 0.262), (0.03, 0.02, 0.02)), 'head', leather('#5a3626', 0.5), k=0.008)
-    def grin(P, N, M): y = 0.652 + 0.16 * P[:, 0] ** 2 * 10; d = np.hypot(np.maximum(np.abs(P[:, 0]) - 0.055, 0), P[:, 1] - y); w = ss(0.009, 0.004, d) * (P[:, 2] > 0.2); M.col[:] = mix(M.col, hexc('#4a1f14'), m1(w))
+    def grin(P, N, M):  # a thief's grin, wider on one side, with a row of teeth
+        x = P[:, 0] - 0.006; front = P[:, 2] > 0.19; q = 1 - (x / 0.076) ** 2; up = 0.652 + 5.2 * x * x + 0.1 * x; lo = up - 0.04 * np.clip(q, 0, 1) ** 0.8
+        y = P[:, 1]; ins = np.minimum(np.minimum(up - y, y - lo), 0.076 - np.abs(x)); lip = ss(-0.0075, -0.0035, ins) * front; m = ss(-0.001, 0.0015, ins) * front; tooth = ss(0.0, 0.0015, y - (up - 0.0145 - 0.0015 * np.cos(x * 190))) * ss(0.0008, 0.0024, np.abs(((x + 0.0105) / 0.021) % 1 - 0.5) * 0.021 * -1 + 0.0105) * m
+        M.col[:] = mix(M.col, hexc('#5a2a18'), m1(lip)); M.col[:] = mix(M.col, mix(hexc('#3a0f10'), hexc('#c4525a'), m1(ss(0.018, 0.034, up - y + 0.1 * np.abs(x)))), m1(m)); M.col[:] = mix(M.col, hexc('#fbf3e2'), m1(tooth))
+        b = np.abs(P[:, 0]) - 0.066; w = ss(0.0105, 0.006, np.hypot(np.maximum(np.abs(b) - 0.03, 0), y - 0.846 - 0.3 * b)) * (P[:, 2] > 0.12); M.col[:] = mix(M.col, hexc('#4a2716'), m1(w))
     u.paints.append((grin, None)); eye(u, (0.066, 0.785, 0.225), (0.036, 0.046, 0.026), 'head', '#8a4a1c', (0.18, 0.02, 1))
     for i in range(5): a = -0.7 + i * 0.35; u.add(cone((np.sin(a) * 0.05, 0.91, 0.06), (np.sin(a) * 0.11, 1.0 + 0.03 * np.cos(a * 2) + 0.012 * (i % 2), 0.05 + 0.02 * (i % 2)), 0.035, 0.005), 'head', fr, k=0.03)
     u.both(ell((0.222, 0.765, 0.035), (0.062, 0.07, 0.03), ry(-18)), 'earL', fr, k=0.01); u.both(ell((0.226, 0.765, 0.054), (0.044, 0.05, 0.022), ry(-18)), 'earL', tn, k=0.004)
