@@ -129,7 +129,7 @@ def trap():
     return u
 
 def boulder(hi=0):  # hi: the same rock with finer skin, only for its card
-    u = Unit('boulder' + '_hi' * hi, tris=16000 if hi else 2100, tex=2048 if hi else 512, vox=0.018 if hi else 0.027); u.bone('base', None, 0, 0, 0); st = stone('#776b5a', '#c0b49c', '#352e25', 0.04, 0.85, 1.35, 6); rs = np.random.RandomState(5); s = ell((0, 0, 0), (1.0, 0.98, 1.02))
+    u = Unit('boulder' + '_hi' * hi, tris=16000 if hi else 2500, tex=2048 if hi else 512, vox=0.018 if hi else 0.027); u.bone('base', None, 0, 0, 0); st = stone('#776b5a', '#c0b49c', '#352e25', 0.04, 0.85, 1.35, 6); rs = np.random.RandomState(5); s = ell((0, 0, 0), (1.0, 0.98, 1.02) if hi else (0.90, 0.885, 0.91))
     for i in range(26): d = nrm(rs.normal(size=3)); s = s.cut(half(d * rs.uniform(0.79, 0.91), -d), 0.018)
     for i in range(5): d = nrm(rs.normal(size=3)); e = nrm(np.cross(d, rs.normal(size=3))); s = s.cut(half(d * 0.8 + e * 0.35, -nrm(d + e * 0.9)).keep(half(d * 0.72, d), 0.01), 0.012)  # pieces knocked off its corners, with a step left behind
     s = s.disp(lambda P: 0.02 * np.abs(noise(P * V(1, 2.6, 1) + 0.12 * m1(noise(P, 3, 4)), 5, 8)) + 0.012 * noise(P, 12, 9), 0.03)
