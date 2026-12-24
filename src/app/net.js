@@ -46,26 +46,27 @@ export class Room {
   close() { if (this.closed) return; this.closed = true; this.L.send('bye', {}); clearInterval(this.tm); this.L.close(); this.memo(true); }
 }
 
+// On a poor line each phone sends its cards a little further ahead, when the other one says that it had to wait.
 // One match on the wire. Speaks to the battle as its driver: push a card, take the next step's cards.
 export class Match {
-  constructor(room, g, rejoin) { this.R = room; this.key = g.key; this.me = room.host ? 0 : 1; this.q = []; this.mine = new Map(); this.his = new Map(); this.mu = AHEAD - 1; this.hu = AHEAD - 1; this.heard = Date.now(); this.hs = new Map(); this.pace = 1; this.rejoin = rejoin; this.name = (room.host ? g.b : g.a).name || 'your friend'; this.acked = AHEAD - 1; this.turn = 0; }
+  constructor(room, g, rejoin) { this.R = room; this.key = g.key; this.me = room.host ? 0 : 1; this.q = []; this.mine = new Map(); this.his = new Map(); this.mu = AHEAD - 1; this.hu = AHEAD - 1; this.heard = Date.now(); this.hs = new Map(); this.pace = 1; this.rejoin = rejoin; this.name = (room.host ? g.b : g.a).name || 'your friend'; this.acked = AHEAD - 1; this.turn = 0; this.far = AHEAD; this.waits = 0; this.heardW = 0; this.calm = 0; }
   send(e, p) { return this.R.L.send(e, { k: this.key, ...p }); }
   // Both phones say when they are ready, and nobody starts before the other.
   async start() { this.ready1 = true; const t0 = Date.now(); while (!this.over && !(this.theyReady || this.hu >= AHEAD)) { this.send('rdy', {}); if (Date.now() - t0 > 45000) { this.finish(this.me, 'left'); return; } await new Promise((r) => setTimeout(r, 250)); } this.send('rdy', { y: 1 }); this.heard = Date.now(); this.on = true; }
   push(c) { this.q.push(c); }
   take(tick) {
-    this.tick = tick; if (this.over) return null; const n = Math.floor(tick / TURN); if (tick % TURN) return []; this.turn = n; if (this.mu < n + AHEAD && !this.waiting) { while (this.mu < n + AHEAD) { this.mu++; const c = this.mu === n + AHEAD ? this.q.splice(0) : []; if (c.length) this.mine.set(this.mu, c); } this.flush(); }
-    if (this.hu < n || this.mu < n) return null; this.pace = this.hu > n + AHEAD + 1 ? 1.12 : this.hu < n + AHEAD - 1 ? 0.94 : 1; const a = this.mine.get(n) || [], b = this.his.get(n) || []; return this.me ? [...b, ...a] : [...a, ...b];
+    this.tick = tick; if (this.over) return null; const n = Math.floor(tick / TURN); if (tick % TURN) return []; this.turn = n; if (this.mu < n + this.far && !this.waiting) { const to = n + this.far; while (this.mu < to) { this.mu++; const c = this.mu === to ? this.q.splice(0) : []; if (c.length) this.mine.set(this.mu, c); } this.flush(); }
+    if (this.hu < n || this.mu < n) { if (this.dry !== n) { this.dry = n; this.waits++; } return null; } if (++this.calm > 100 && this.far > AHEAD) { this.far--; this.calm = 0; } this.pace = this.hu > n + AHEAD + 3 ? 1.12 : this.hu < n + 1 ? 0.95 : 1; const a = this.mine.get(n) || [], b = this.his.get(n) || []; return this.me ? [...b, ...a] : [...a, ...b];
   }
   behind(tick) { return this.hu * TURN - tick > 40; }
   // The newest turns, and any older one the other phone has not said it has.
-  flush() { const from = Math.min(this.acked + 1, this.mu - 2), c = []; for (let i = Math.max(AHEAD, from); i <= this.mu; i++) if (this.mine.has(i)) c.push([i, this.mine.get(i)]); this.send('t', { f: from, n: this.mu, c, a: this.hu, h: this.lastH }); this.sentAt = Date.now(); }
+  flush() { const from = Math.min(this.acked + 1, this.mu - 2), c = []; for (let i = Math.max(AHEAD, from); i <= this.mu; i++) if (this.mine.has(i)) c.push([i, this.mine.get(i)]); this.send('t', { f: from, n: this.mu, c, a: this.hu, h: this.lastH, w: this.waits }); this.sentAt = Date.now(); }
   after(S) { if (S.tick % 40 === 0) { const h = hash(S); this.hs.set(S.tick, h); this.lastH = [S.tick, h]; this.hs.delete(S.tick - 1200); if (this.theirH && this.theirH[0] === S.tick) this.compare(this.theirH); } if (S.over && !this.fin) { this.fin = { winner: S.winner, why: S.why, crowns: S.crowns.slice(), h: hash(S) }; this.send('end', this.fin); this.R.memo(true); } }
   compare([t, h]) { const m = this.hs.get(t); if (m !== undefined && m !== h) { this.split = true; console.warn('the two phones differ at step', t); } }
   got(e, p) {
     if (p.k && p.k !== this.key) return; if (e !== 'end') this.heard = Date.now();
     if (e === 'rdy') { this.theyReady = true; if (this.ready1 && !p.y) this.send('rdy', { y: 1 }); }
-    else if (e === 't') { if (p.f <= this.hu + 1) { for (const [i, c] of p.c) if (i > this.hu) this.his.set(i, c); if (p.n > this.hu) this.hu = p.n; } else if (Date.now() - (this.askAt || 0) > 400) { this.askAt = Date.now(); this.send('back', { id: this.R.id }); } this.acked = Math.max(this.acked, p.a); if (p.h) { this.theirH = p.h; this.compare(p.h); } }
+    else if (e === 't') { if (p.f <= this.hu + 1) { for (const [i, c] of p.c) if (i > this.hu) this.his.set(i, c); if (p.n > this.hu) this.hu = p.n; } else if (Date.now() - (this.askAt || 0) > 400) { this.askAt = Date.now(); this.send('back', { id: this.R.id }); } this.acked = Math.max(this.acked, p.a); if (p.w > this.heardW) { this.heardW = p.w; this.calm = 0; if (Date.now() - (this.farAt || 0) > 1500) { this.farAt = Date.now(); this.far = Math.min(5, this.far + 1); } } if (p.h) { this.theirH = p.h; this.compare(p.h); } }
     else if (e === 'back') { if (p.id === this.R.id) return; if (this.done) { this.send('end', this.done); return; } this.send('log', { a: [...this.mine], au: this.mu, b: [...this.his], bu: this.hu }); }
     else if (e === 'log') { for (const [i, c] of p.a) if (i > this.hu) this.his.set(i, c); this.hu = Math.max(this.hu, p.au); if (p.bu > this.mu) { for (const [i, c] of p.b) if (i > this.mu) this.mine.set(i, c); this.mu = p.bu; } this.acked = Math.max(this.acked, Math.min(p.bu, this.mu)); if (this.rejoin) { this.rejoin = false; this.theyReady = true; this.onlog?.(); } }
     else if (e === 'end') { this.theirs = p; if (p.forced && !this.over && !this.fin) this.finish(p.winner, p.winner === this.me ? 'left' : 'gone', true); if (this.rejoin) { this.rejoin = false; this.lateEnd = p; this.onend?.(p); } }
