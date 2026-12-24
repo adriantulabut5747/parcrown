@@ -19,7 +19,7 @@ def make(sun, sky, d):
     if G.get('quiet'):  # a busy floor hides the troops: pull its light and dark patches towards one tone (point by point, so cut-out pieces still match)
         g = (ss(9.6, 9.0, np.abs(X)) * ss(16.2, 15.6, np.abs(Z)) * ss(0.12, 0.03, np.abs(Y)))[..., None]; l = (tot @ [0.2126, 0.7152, 0.0722])[..., None] + 1e-5
         if 'L0' not in G: G['L0'] = float(np.median(l[g > 0.9])); print('floor', G['L0'])
-        k = (l / G['L0']) ** (-G['quiet']); tot = tot * (1 + (k - 1) * g)
+        lo = gf(l * g, (6, 6, 0)) / (gf(g, (6, 6, 0)) + 1e-4); fine = G.get('fine', 0); lo = np.where(g > 0.02, np.maximum(lo, 1e-4), l); k = (lo / G['L0']) ** (-G['quiet']) * (l / lo) ** (-max(fine, G['quiet'])); tot = tot * (1 + (k - 1) * g)
     c = tone.curve(tot, G['ex'], G['sat'], G['con'])
     if (I == 9).any():  # behind the falling water: wet rock, so the game can pour it in strands and not as a curtain
         lb, n = label(I == 9); big = np.argmax(np.bincount(lb.ravel())[1:]) + 1; full = mx((I == 9), 5); m9 = mx(lb == big, 5); k = (~full).astype(np.float32); near = gf(c * k[..., None], (7, 22, 0)) / (gf(k, (7, 22))[..., None] + 1e-3); rs = np.random.RandomState(4); nz = lambda sy, sx: (lambda q: q / q.std())(gf(rs.normal(size=(H, W)).astype(np.float32), (sy, sx)))

@@ -1,6 +1,6 @@
 # Paints an arena. python3 arena.py NAME PASS [scale] [samples] ; PASS: sun | sky | data | patch:K (one tower in a later state)
 # The game later lays this picture down as the ground and lights live things to match, so light from the sun and from the sky are kept apart.
-import sys, os, time; sys.path.insert(0, __file__.rsplit('/', 1)[0])
+import json, sys, os, time; sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from render import *; from sdf import *; from noise import noise, fbm, ridge, cells
 NAME, PASS = sys.argv[1], sys.argv[2]; SC = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0; SPP = int(sys.argv[4]) if len(sys.argv) > 4 else 48
 TILT, DIST = 55.0, 90.0; FW, FV0, FV1 = 11.8, -24.6, 24.6         # half width, lowest and highest line of the frame, in tiles across the middle
@@ -83,7 +83,15 @@ def go(out, st, border=None):
     render(f'{R_}/{os.environ.get("PRE", "arena")}/{out}', True)
     for o in T: me_ = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(me_)
 if PASS == 'hero':  # the same place seen by someone standing in it: python3 arena.py NAME hero scale samples view
-    HX = dict(rootwater=((2.6, 1.75, 12.6), (-0.6, 1.75, -8), 40), larchfall=((-2.4, 1.8, 12.4), (0.8, 1.9, -8), 40), lanternrow=((2.3, 1.75, 12.2), (-0.5, 1.9, -8), 40)); v = eval(sys.argv[5]) if len(sys.argv) > 5 else HX[NAME]; cycles(SPP, True); c = cam(*v, 860, 1864, SC); print(c); ks = [0, 0, 0, 0, 0, 0]; PLACES = PLACES[1:] if v[0][2] > 10 else PLACES; go(f'{NAME}_hero.exr', ks); print('done', round(time.time() - t0)); sys.exit()
+    HX = json.load(open('tools/art/hero_views.json')); vs = eval(sys.argv[5]) if len(sys.argv) > 5 else [HX[NAME]]; cycles(SPP, True); sc_ = bpy.context.scene
+    wm = bpy.data.materials.new('water'); n, l = nodes(wm); b = n['Principled BSDF']; b.inputs['Base Color'].default_value = (*lin(dict(rootwater='#2f5a50', larchfall='#33505a', lanternrow='#0e2036')[NAME]), 1); b.inputs['Roughness'].default_value = 0.07; b.inputs['IOR'].default_value = 1.33; nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.6; nz.inputs['Detail'].default_value = 4; bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.22; bp.inputs['Distance'].default_value = 0.12; tc = n.new('ShaderNodeNewGeometry'); l.new(tc.outputs['Position'], nz.inputs['Vector']); l.new(nz.outputs[0], bp.inputs['Height']); l.new(bp.outputs[0], b.inputs['Normal'])
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, -0.34)); wp = bpy.context.object; wp.scale = (26.4, 6, 1); wp.data.materials.append(wm)
+    sc_.render.film_transparent = True; sc_.render.image_settings.color_mode = 'RGBA'
+    for n_, v in enumerate(vs):  # place to stand, place to look at, how wide, how far off is sharp, how soft the rest
+        c = cam(*v[:3], 860, 1864, SC); c.data.dof.use_dof = len(v) > 3 and v[4] > 0; c.data.dof.focus_distance = v[3] if len(v) > 3 else 10; c.data.dof.aperture_fstop = 1.0; c.data.lens_unit = 'MILLIMETERS'
+        if c.data.dof.use_dof: c.data.dof.aperture_fstop = v[4]
+        PL = PLACES; PLACES = [(a, b, d, e, BLUE) for a, b, d, e, f in PL if math.hypot(b - v[0][0], d - v[0][2]) > 5]; go(f'{NAME}_hero{n_ if len(vs) > 1 else ""}.exr', [0] * len(PLACES)); PLACES = PL
+    print('done', round(time.time() - t0)); sys.exit()
 if PASS == 'data':
     cycles(1, False, 0); s.cycles.use_adaptive_sampling = False; s.cycles.pixel_filter_type = 'BOX'; s.cycles.filter_width = 0.01; vl = s.view_layers[0]; vl.use_pass_position = True; vl.use_pass_object_index = True; s.render.image_settings.media_type = 'MULTI_LAYER_IMAGE' if hasattr(s.render.image_settings, 'media_type') else s.render.image_settings.file_format
     import itertools
