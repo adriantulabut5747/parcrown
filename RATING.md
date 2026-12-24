@@ -8,7 +8,7 @@ Dec 24, 2026. Scored from stills of the real battle and the live pages, 1 to 10,
 |---|---|---|
 | Card paintings | 8.5 to 9 | see the table below |
 | Troops in the match, model and texture | 8.5 | fur and feathers are painted on, so they look smoother than on the cards |
-| Movement | 8.5 | every unit has its own idle, walk, attack, hit, skill, landing and death; Fox and Croc move the least from the match's height |
+| Movement | 9 | every unit has its own idle, walk, attack, hit, skill, landing and death; the Fox leaps on its bite and the Croc rolls on every second one |
 | Towers and Henry | 9 | cracks in stages, falls into its own stones and timber |
 | Arena 1, Rootwater | 9 | the far end is quieter than the river |
 | Arena 2, Larchfall | 9 | |
@@ -34,10 +34,10 @@ Painting, then the model in the match.
 | Baby Mossbacks | 9 | 9 | |
 | Monkeys | 9 | 8.5 | smooth fur |
 | Swiftlets | 9 | 8.5 | small on the field |
-| Fox | 9 | 8.5 | quiet walk |
+| Fox | 9 | 8.5 | smooth fur |
 | Hounds | 9 | 8.5 | smooth fur |
 | Parrot | 9 | 9 | |
-| Croc | 9 | 8.5 | low and dark from above |
+| Croc | 9 | 9 | |
 | Mountain Goat | 9 | 9 | |
 | Old Snapper | 9 | 9 | |
 | Gold Tortoise | 9 | 9 | |
