@@ -71,20 +71,28 @@ bt = np.zeros((C, C))
 for s in (-1, 1):
     for k in range(7): t = math.pi / 2 * s + (k - 3) * 0.33; bt = np.maximum(bt, ss(0.14, 0.02, np.hypot(X - math.cos(t) * 0.62, Y - math.sin(t) * 0.55)))
 put(44, np.ones_like(bt), bt); W = noise(C, 8, 50, 4); l, a = puff(77, 0.22, 0.30, 0.0, 9); put(46, l * 0.7, ss(0.42, 0.5, a)); put(45, np.ones_like(g), ss(0.7, 0.5, RR) * 0.9)
-def bolt(seed, h=256):  # one thick crooked stroke, tapering a little to the ground, with thin side branches
-    r = np.random.default_rng(seed); yy2, xx2 = np.mgrid[0:h, 0:C]; x = (xx2 + 0.5) / C * 2 - 1; y = yy2 / h * 4; m = np.zeros((h, C)); gl = np.zeros((h, C))
-    def seg(a, b, w0, w1):
-        nonlocal m, gl
-        (ax, ay), (bx, by) = a, b; dx, dy = bx - ax, by - ay; t = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1); d = np.hypot(x - ax - dx * t, y - ay - dy * t); w = w0 + (w1 - w0) * t; m = np.maximum(m, ss(w, w * 0.55, d)); gl = np.maximum(gl, np.exp(-d * 4.6) * 0.74 * np.minimum(1, w / 0.07))
-    P = [(r.uniform(-0.25, 0.25), -0.1)]; side = 1 if r.random() < 0.5 else -1
-    while P[-1][1] < 3.7: side = -side if r.random() < 0.8 else side; py = P[-1][1]; P.append((np.clip(P[-1][0] * 0.35 + side * r.uniform(0.10, 0.34), -0.42, 0.42) * (1 - max(0, py - 2.9) / 1.6), py + r.uniform(0.20, 0.44)))
-    P.append((0, 4.0)); n = len(P)
-    for k in range(n - 1): seg(P[k], P[k + 1], 0.125 - 0.055 * k / n, 0.125 - 0.055 * (k + 1) / n)
-    for k in range(1, n - 3):
-        if r.random() < 0.55:
-            q = P[k]; s0 = 1 if q[0] > 0 else -1; w = 0.045
-            for _ in range(int(r.integers(2, 5))): e = (np.clip(q[0] + s0 * r.uniform(0.06, 0.22), -0.86, 0.86), q[1] + r.uniform(0.12, 0.30)); seg(q, e, w, w * 0.6); w *= 0.62; q = e
-    return 0.45 + 0.55 * m, np.clip(m + gl * 0.8, 0, 1) * ss(1, 0.78, np.abs(x)) * ss(0, 0.25, y)
+def bolt(seed, h=256):  # one crooked stroke broken into ever smaller kinks, thick and thin along its way, with forked side branches
+    r = np.random.default_rng(seed); yy2, xx2 = np.mgrid[0:h, 0:C]; x = (xx2 + 0.5) / C * 2 - 1; y = yy2 / h * 4; m = np.zeros((h, C)); gl = np.zeros((h, C)); hot = np.zeros((h, C))
+    def crook(a, b, amp, lv):
+        P = [np.array(a, float), np.array(b, float)]
+        for q in range(lv):
+            O = [P[0]]
+            for a_, b_ in zip(P[:-1], P[1:]): d = b_ - a_; n = np.array([-d[1], d[0]]) / (np.hypot(*d) + 1e-9); O += [a_ + d * r.uniform(0.36, 0.64) + n * amp * r.choice([-1, 1]) * r.uniform(0.45, 1.0), b_]
+            P = O; amp *= 0.52
+        return P
+    def line(P, w0, w1, g):
+        nonlocal m, gl, hot
+        n = len(P) - 1; wv = 1 + 0.38 * np.interp(np.linspace(0, 6, n + 1), np.arange(7), r.uniform(-1, 1, 7))
+        for k in range(n):
+            (ax, ay), (bx, by) = P[k], P[k + 1]; dx, dy = bx - ax, by - ay; t = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy + 1e-9), 0, 1); d = np.hypot(x - ax - dx * t, y - ay - dy * t); u = (k + t) / n; w = (w0 + (w1 - w0) * u) * (wv[k] + (wv[k + 1] - wv[k]) * t)
+            m = np.maximum(m, ss(w, w * 0.45, d)); hot = np.maximum(hot, ss(w * 0.75, 0, d)); gl = np.maximum(gl, (np.exp(-d * 9.0) * 0.55 + np.exp(-d * 3.6) * 0.34) * g * (1 - 0.5 * u if g < 1 else 1))
+    x0 = r.uniform(-0.3, 0.3); mid = [np.array((x0, -0.1)), np.array((-x0 * 0.6 + r.uniform(-0.18, 0.18), 1.35)), np.array((x0 * 0.55 + r.uniform(-0.2, 0.2), 2.6)), np.array((0, 4.0))]; M = []
+    for a, b in zip(mid[:-1], mid[1:]): M += crook(a, b, 0.24, 4)[:-1]
+    M += [mid[-1]]; line(M, 0.098, 0.066, 1)
+    for k in sorted(r.choice(np.arange(5, len(M) - 14), 6, replace=False)):
+        q = M[k]; s0 = 1 if r.random() < 0.5 - q[0] * 0.6 else -1; L_ = r.uniform(0.45, 1.15); e = (np.clip(q[0] + s0 * L_ * r.uniform(0.35, 0.62), -0.88, 0.88), q[1] + L_ * r.uniform(0.6, 0.95)); B = crook(q, e, 0.09, 3); line(B, 0.040, 0.010, 0.62)
+        if r.random() < 0.7: q2 = B[3]; line(crook(q2, (np.clip(q2[0] - s0 * L_ * 0.18, -0.88, 0.88), q2[1] + L_ * 0.42), 0.05, 2), 0.022, 0.007, 0.4)
+    return 0.40 + 0.35 * m + 0.25 * hot, np.clip(m + gl * 0.8, 0, 1) * ss(1, 0.78, np.abs(x)) * ss(0, 0.25, y)
 for k in range(4): put(48 + k, *bolt(100 + k), 1, 2)
 bm = np.exp(-(X / (0.30 + 0.25 * (1 - (Y + 1) / 2))) ** 2 * 3) * ss(-1, -0.4, Y) * ss(1, 0.5, Y); put(52, np.ones_like(bm), bm * (0.7 + 0.5 * noise(C, 5, 61)))
 s5 = np.cos(math.pi / 5) / np.cos((TH - math.pi / 2 + math.pi / 5) % (2 * math.pi / 5) - math.pi / 5) * 0.0 + (0.72 - 0.30 * np.abs(((TH - math.pi / 2) / (2 * math.pi / 5) % 1) - 0.5) * 2 * 0); tt = np.abs(((TH - math.pi / 2) / (2 * math.pi / 5) + 0.5) % 1 - 0.5) * 2; sr = 0.80 / (1 + 1.05 * tt); put(53, 0.7 + 0.3 * ss(0.5, 0, RR), ss(0.0, 0.04, sr - RR))

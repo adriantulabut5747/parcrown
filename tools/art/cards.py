@@ -146,7 +146,7 @@ def scene(c):
     if 'net' in J: q = np.fromfile(f"{P_}/{J['files'][0][1]}.v", np.float32).reshape(-1, 6)[:, :3]; print('BIRD', q.min(0), q.max(0)); netmesh(J['net'][:3], J['net'][3])
     if c == 'furnace': area((.2, .8, 1.2), 60, lin('#ff7a2a'), .5, (0, 0, 3)); area((0, 2.4, 0), 40, lin('#ff8a3a'), .6, (0, 0, -3))
     if J['files'] and not J.get('raw'): cl, fov, foc = frame(J, cp)
-    if s[2] > -.1 and 'key' not in J: sg = -1 if s[0] > 0 else 1; area((sg * 2.3, 2.7, -2.3), 150, lin(J.get('rim', '#cfe6ff')), 1.3, (0, .9, 0))
+    if s[2] > -.1 and 'key' not in J: sg = -1 if s[0] > 0 else 1; o_ = area((sg * 2.3, 2.7, -2.3), 150, lin(J.get('rim', '#cfe6ff')), 1.3, (0, .9, 0)); o_.visible_glossy = c != 'croc'
     json.dump({'foc': foc, 'fov': fov, 'to': [float(q) for q in cl]}, open(f'{R_}/cards/{c}.cam.json', 'w'))
     cm = cam(cp, cl, fov, W, H, SC); cm.data.dof.use_dof = True; cm.data.dof.focus_distance = foc; cm.data.dof.aperture_fstop = {'stormfort': 2.4, 'field': 1.2}.get(KIND, 1.25); cycles(SPP, True, 5); sc = bpy.context.scene; vl = sc.view_layers[0]; vl.use_pass_z = True; vl.use_pass_mist = True
     w = sc.world.mist_settings; w.start = foc + .6; w.depth = 3 * J['haze'][2]; w.falloff = 'LINEAR'; sc.render.image_settings.media_type = 'MULTI_LAYER_IMAGE' if hasattr(sc.render.image_settings, 'media_type') else sc.render.image_settings.file_format; sc.render.filepath = os.path.abspath(f'{R_}/cards/{c}.exr'); sc.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; bpy.ops.render.render(write_still=True)

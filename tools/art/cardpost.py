@@ -37,7 +37,7 @@ def paint(c):
     def far(I, m, k): t = ((1 - np.exp(-3 * m)) * hz[1] * 1.25)[..., None]; w = (ss(.5, 1, m) * (.35 if 'moon' in S or c == 'storm' else .8))[..., None]; return (I * (1 - t) + hc * .95 * t * k) * (1 - w) + air * w * k
     I = far(Io, mo, 1 - sky[..., None]) + far(Is, np.ones_like(mo), 1) * sky[..., None]
     if 'moon' in S: x, y, m, mc = S['moon']; d = np.hypot(xx / W - x, (yy / H - (1 - y)) * H / W); n = G(r.random((H, W)).astype(np.float32), 9); n = (n - n.mean()) / n.std(); I += (np.where(sky > .01, ss(m * .5 + .006, m * .5 - .006, d), 0) * sky * (1 + .10 * n) * 1.5 + np.exp(-(d / m) ** 2 * 1.4) * .22 * (.35 + .65 * sky))[..., None] * lin(mc)
-    if c == 'croc': l = I.mean(-1); q = G((G((l > .34) * (yy / H > .66) * 1., 2) > .12) * 1., 3); q = np.clip(q * 1.3, 0, 1)[..., None]; b = np.stack([G(I[..., i] * (1 - q[..., 0]), 26) for i in range(3)], -1) / np.maximum(G(1 - q[..., 0], 26), .02)[..., None]; rip = .9 + .22 * np.sin(yy / 5.5 + 2.2 * np.sin(xx / 47) + 1.2 * np.sin(xx / 19 + yy / 23))[..., None]; I = I * (1 - q) + b * rip * q
+    if c == 'croc_': l = I.mean(-1); q = G((G((l > .34) * (yy / H > .66) * 1., 2) > .12) * 1., 3); q = np.clip(q * 1.3, 0, 1)[..., None]; b = np.stack([G(I[..., i] * (1 - q[..., 0]), 26) for i in range(3)], -1) / np.maximum(G(1 - q[..., 0], 26), .02)[..., None]; rip = .9 + .22 * np.sin(yy / 5.5 + 2.2 * np.sin(xx / 47) + 1.2 * np.sin(xx / 19 + yy / 23))[..., None]; I = I * (1 - q) + b * rip * q
     p = P(I, z, foc); lx = -1 if S['sun'][0] < 0 else 1; U = r.uniform
     for F in S['fx']:
         k, a = F[0], F[1:]
