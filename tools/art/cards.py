@@ -56,7 +56,7 @@ def place(kind):
     elif kind == 'path': tf(1500, (.8, 1.7), .5); fn(24, (-5, 5, -5, 1)); trees([(-3.8, -5, .62), (4.0, -5.6, .62), (-5.6, -9, .7), (5.6, -10, .7)], AU); bank(-11.5, 26, .2, 2.4, AU, 10)
     elif kind == 'river': water(); fn(40, (-6, 6, -8, -3), (.8, 1.5), 3); br(34, (-6, 6, -8, -3), (.8, 1.6), 3); trees([(-4.4, -6.2, .7), (4.6, -6.6, .7), (.6, -9, .75)]); bank(-9.5, 46, .4, 5, DL); rk(10, (-4, 4, -4, .5), (.3, .7), 1.8)
     elif kind == 'peak': rk(16, (-5, 5, -5, 1.6), (.4, 1.5), 1.5); [tile(f'cliff{i % 2}', S, x, z, r, y, s=s) for i, (x, z, r, y, s) in enumerate([(-7, -11, 10, -2.2, 1.3), (6.8, -13, -12, -3, 1.5), (0, -19, 0, -3.5, 1.7)])]
-    elif kind == 'temple': tile('arch', S, .2, -4.4, 0, .0, s=.95); [tile(k, S, x, z, r, .0, s=s) for k, x, z, r, s in (('statue_snapper', -2.7, -2.3, 34, .8), ('statue_parrot', 2.8, -2.5, -30, .8))]; fn(24, (-4.5, 4.5, -5, 0), (.6, 1.1), 2); bank(-8.5, 26, 2, 6, LF)
+    elif kind == 'temple': [tile(k, S, x, z, r, .0, s=s) for k, x, z, r, s in (('statue_snapper', -2.7, -2.3, 34, .8), ('statue_parrot', 2.8, -2.5, -30, .8))]; fn(24, (-4.5, 4.5, -5, 0), (.6, 1.1), 2); bank(-8.5, 26, 2, 6, LF)
     elif kind == 'roof': [tile('left0', S, x, z, r, y, 'forts', s) for x, z, r, y, s in ((-3.7, -6.2, 20, -2.4, 1.2), (4.4, -8.6, -14, -2.6, 1.3))]; bank(-10, 22, -.8, 1, DL, 10)
     elif kind == 'garden': tf(1000, (.7, 1.3)); PK = leafmat('pink', ('#c8606a', '#e79a98', '#f7d2c8'), 1.4, .5); trees([(-2.7, -2.7, .55), (3.1, -3.4, .58), (.4, -6.4, .62), (-5, -6, .62), (5.2, -7, .62)], PK, 260); bank(-8.6, 22, .2, 3.6, PK); [tile(f'kerb{i % 4}', S, x, -2.9, 0) for i, x in enumerate((-3.1, -1.05, 1.0, 3.05))]
     elif kind == 'court': tile('right0', S, -2.9, -5.4, 18, 0, 'forts', 1.0); tile('left0', S, 3.6, -6.4, -20, 0, 'forts', 1.0); [tile(f'kerb{i % 4}', S, x, -2.7, 0) for i, x in enumerate((-3.2, 3.2))]; bank(-10.5, 20, 1, 5, DL)
@@ -97,24 +97,35 @@ def gear(x, y, z, r, n, m, t=.12):
     ob = meshobj('gear', np.array(v, np.float32) + np.array([x, y, z], np.float32), np.array(f, np.int32), None, None, m, False); b = ob.modifiers.new('b', 'BEVEL'); b.width = .012; b.segments = 2
 def netmesh(c, r):
     M_ = solid('rope', '#d8b87a', .9); n = 11
-    def p(u, v): rr = math.hypot(u, v); a = math.atan2(v, u); q = min(1.0, max(abs(u), abs(v))); return (c[0] + math.cos(a) * q * r * 1.02, c[1] + .45 - .95 * q * q + .10 * math.sin(a * 5 + 1) * q, c[2] + math.sin(a) * q * r * .8)
+    def p(u, v): rr = math.hypot(u, v); a = math.atan2(v, u); q = min(1.0, max(abs(u), abs(v))); return (c[0] + math.cos(a) * q * r * 1.02, c[1] + .45 - 1.25 * q * q + .10 * math.sin(a * 5 + 1) * q, c[2] + math.sin(a) * q * r * .8)
     for d in range(2):
         for i in range(n):
             t = i / (n - 1) * 2 - 1; cu = bpy.data.curves.new('r', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .022 if abs(t) < .99 else .034; sp = cu.splines.new('POLY'); sp.points.add(40)
             for j in range(41): s = j / 20 - 1; q = Z(p(t, s) if d else p(s, t)); sp.points[j].co = (*q, 1)
             o = bpy.data.objects.new('r', cu); bpy.context.scene.collection.objects.link(o); cu.materials.append(M_)
     for k in range(10): a = k / 10 * 6.283; q = p(math.cos(a) * 1.3, math.sin(a) * 1.3); bpy.ops.mesh.primitive_uv_sphere_add(radius=.075, location=Z(q)); bpy.context.object.data.materials.append(bpy.data.materials.get('lead') or solid('lead', '#5c5a56', .4, 1)); bpy.ops.object.shade_smooth()
+def frame(J, cp):  # looks at the first figure and picks the lens so it fills the card; the others count by half
+    cp = V(*cp); B = []
+    for n_, f_ in J['files']: v = np.fromfile(f'{P_}/{f_}.v', np.float32).reshape(-1, 6)[:, :3]; B.append(v[::7])
+    m = B[0]; k = J.get('with', .45); cl = (m.min(0) + m.max(0)) / 2; P = [m] + [cl + (b - cl) * (1 if J.get('all') else k) for b in B[1:]]; P = np.concatenate(P)
+    for _ in range(4):
+        d = cl - cp; L = np.linalg.norm(d); d = d / L; r = np.cross(d, (0, 1, 0)); r = r / np.linalg.norm(r); u = np.cross(r, d); q = P - cp; z = q @ d; x, y = (q @ r) / z, (q @ u) / z; cx, cy = (np.percentile(x, 1) + np.percentile(x, 99)) / 2, (np.percentile(y, .5) + np.percentile(y, 99.5)) / 2; cl = cl + r * cx * L + u * (cy - J.get('up', 0)) * L
+    hy = (np.percentile(y, 99.5) - np.percentile(y, .5)) / 2; hx = (np.percentile(x, 99) - np.percentile(x, 1)) / 2; h = max(hy / J.get('fy', .80), hx / (J.get('fx_', .92) * W / H)); zm = (m - cp) @ d; return tuple(cl), math.degrees(2 * math.atan(h * J.get('zoom', 1))), float(np.percentile(zm, 22))
 def scene(c):
     global KIND, CAMC, rs; J = json.load(open(f'{P_}/{c}.json')); clear(); rs = np.random.RandomState(sum(map(ord, c)) * 7); globals()['rs'] = rs; KIND = J['set']; (cp, cl, fov, foc) = J['cam']; CAMC = cp; GLOW.clear()
     t, h, g, p = J['sky']; sky(t, h[:7], g, p); s = J['sun']; sun(s[:3], s[3], lin(s[4]), 2.0)
     if 'key' in J: k = J['key']; area(k[:3], k[3], lin(k[4]), 1.8)
-    n = 330; xs, zs = np.linspace(-9, 9, n, dtype=np.float32), np.linspace(-14, 4.2, n, dtype=np.float32); X, Q = np.meshgrid(xs, zs); hh, col, ro = ground(X.ravel(), Q.ravel()); i = np.arange(n * n, dtype=np.int32).reshape(n, n); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); d = np.zeros((n * n, 4), np.float32); d[:, 0] = ro
+    n = 330; xs, zs = np.linspace(-9, 9, n, dtype=np.float32), np.linspace(-14, max(4.2, cp[2] + .6), n, dtype=np.float32); X, Q = np.meshgrid(xs, zs); hh, col, ro = ground(X.ravel(), Q.ravel()); i = np.arange(n * n, dtype=np.int32).reshape(n, n); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); d = np.zeros((n * n, 4), np.float32); d[:, 0] = ro
     if GLOW: d[:, 3] = GLOW[0] * .8
     meshobj('ground', np.stack([X.ravel(), hh, Q.ravel()], 1), f, col, d, fortmat('ground')); place(KIND)
     for n_, f_ in J['files']: figure(n_, f_)
-    if 'net' in J: netmesh(J['net'][:3], J['net'][3])
+    if 'net' in J: q = np.fromfile(f"{P_}/{J['files'][0][1]}.v", np.float32).reshape(-1, 6)[:, :3]; m = (q.min(0) + q.max(0)) / 2; netmesh((m[0], m[1] + .22, m[2]), J['net'][3])
     if c == 'furnace': area((.2, .8, 1.2), 60, lin('#ff7a2a'), .5, (0, 0, 3)); area((0, 2.4, 0), 40, lin('#ff8a3a'), .6, (0, 0, -3))
-    cm = cam(cp, cl, fov * 1.33, W, H, SC); cm.data.dof.use_dof = True; cm.data.dof.focus_distance = foc; cm.data.dof.aperture_fstop = {'stormfort': 2.4, 'field': 1.2}.get(KIND, 1.25); cycles(SPP, True, 5); sc = bpy.context.scene; vl = sc.view_layers[0]; vl.use_pass_z = True; sc.render.image_settings.media_type = 'MULTI_LAYER_IMAGE' if hasattr(sc.render.image_settings, 'media_type') else sc.render.image_settings.file_format; sc.render.filepath = os.path.abspath(f'{R_}/cards/{c}.exr'); sc.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; bpy.ops.render.render(write_still=True)
+    if J['files']: cl, fov, foc = frame(J, cp)
+    if s[2] > -.1 and 'key' not in J: sg = -1 if s[0] > 0 else 1; area((sg * 2.3, 2.7, -2.3), 150, lin(J.get('rim', '#cfe6ff')), 1.3, (0, .9, 0))
+    json.dump({'foc': foc, 'fov': fov, 'to': [float(q) for q in cl]}, open(f'{R_}/cards/{c}.cam.json', 'w'))
+    cm = cam(cp, cl, fov, W, H, SC); cm.data.dof.use_dof = True; cm.data.dof.focus_distance = foc; cm.data.dof.aperture_fstop = {'stormfort': 2.4, 'field': 1.2}.get(KIND, 1.25); cycles(SPP, True, 5); sc = bpy.context.scene; vl = sc.view_layers[0]; vl.use_pass_z = True; vl.use_pass_mist = True
+    w = sc.world.mist_settings; w.start = foc + .6; w.depth = 3 * J['haze'][2]; w.falloff = 'LINEAR'; sc.render.image_settings.media_type = 'MULTI_LAYER_IMAGE' if hasattr(sc.render.image_settings, 'media_type') else sc.render.image_settings.file_format; sc.render.filepath = os.path.abspath(f'{R_}/cards/{c}.exr'); sc.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; bpy.ops.render.render(write_still=True)
 for c in NAMES:
     t0 = time.time()
     try: scene(c); print('CARD', c, round(time.time() - t0, 1), flush=True)
