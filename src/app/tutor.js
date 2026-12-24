@@ -4,8 +4,8 @@ const MINE = ['goat', 'sergeant', 'boulder', 'hounds', 'moss', 'monkeys', 'watch
 class Script extends Local { constructor() { super([]); } take(t) { return super.take(t); } after(S) { super.after(S); this.each?.(S); } }
 export async function lesson(app, { fight }) {
   const D = new Script(); D.hold = true; const S = createBattle({ seed: 77, decks: [MINE, THEIRS], levels: [{}, {}], king: [0, 0], tutorial: 1 }); for (const [k, q] of [['king', 0.34], ['left', 0.3], ['right', 0.3]]) { const e = towerOf(S, 1, k); e.hp = Math.round(e.max * q); }
-  let B = null, may = [], step = 0; const only = (c) => may.includes(c) || may === true, plays = []; let onplay = null, seen = {};
-  B = await fight(app, { mode: 'lesson', tutorial: true, arena: 'rootwater', seed: 77, S, decks: [MINE, THEIRS], levels: [{}, {}], king: [0, 0], foe: { name: 'Cadet Wren', sub: 'A bot', lv: 1 }, driver: D, only, onPlay: (e) => { plays.push(e); if (e.mine) onplay?.(e); }, on: (n, e) => { seen[n] = (seen[n] || 0) + 1; } }); if (!B) return; const dead = () => B.dead || B.S.over;
+  let B = null, may = [], step = 0; const only = (c) => may === true || may.includes(c), plays = []; let onplay = null, seen = {};
+  B = await fight(app, { mode: 'lesson', tutorial: true, arena: 'rootwater', seed: 77, S, decks: [MINE, THEIRS], levels: [{}, {}], king: [0, 0], foe: { name: 'Wren', sub: 'Cadet bot', lv: 1 }, driver: D, only, onPlay: (e) => { plays.push(e); if (e.mine) onplay?.(e); }, on: (n, e) => { seen[n] = (seen[n] || 0) + 1; } }); if (!B) return; const dead = () => B.dead || B.S.over;
   const tip = B.tip, hand = h('img.finger', { src: url('ui/hand.webp'), alt: '' }), glow = h('i.glow'); B.fly.append(glow, hand);
   const say = (t, ask) => { clear(tip).append(h('div.paper', h('img', { src: art('sergeant'), alt: '' }), h('p', t, ask && h('small', 'Tap to go on')))); tip.className = 'tip on' + (ask ? ' ask' : ''); sfx('paper', { vol: 0.6 }); }, hush = () => { tip.className = 'tip'; };
   const tap = () => new Promise((ok) => { const f = (e) => { if (e.target.closest?.('button,.sheet,.veil') || B.sheet?.open) return; window.removeEventListener('pointerup', f); sfx('tap'); ok(); }; setTimeout(() => window.addEventListener('pointerup', f), 350); });
@@ -26,5 +26,5 @@ export async function lesson(app, { fight }) {
   may = true; say('You have it. The rest of the hand is yours, so go and take their towers.'); D.bots.push(easy()); await wait(4200); hush(); let told = false; await until(() => { if (!told && B.S.crowns[0] > 0) { told = true; setTimeout(async () => { if (dead()) return; say('One tower down. King Henry’s rival is next, so push up the middle.'); await wait(3800); hush(); }, 1600); } return false; }); hush(); unpoint(); ring(null);
   save.taught = true; keep();
   async function drillHeld(c, t, x, y) { await until(() => B.S.hands[0].includes(c)); if (dead()) return; const p = drill(c, t, x, y); let n = 0; const old = B.commit.bind(B); B.commit = (i, q) => { D.hold = false; B.commit = old; old(i, q); n = 1; }; await p; D.hold = false; B.commit = old; }
-  function easy() { const b = new Bot(0, 1, 77); let n = 0; return { tick: (S) => { if (S.ink[1] > 9 * INK) n = 0; return (++n % 3 === 0 || S.tick % 2) && S.tick % 60 < 30 ? b.tick(S) : null; } }; }
+  function easy() { const b = new Bot(0, 1, 77); let n = 0; const base = plays.length, count = (m) => plays.slice(base).filter((e) => !!e.mine === m).length; return { tick: (S) => (count(false) <= count(true) && (n = (n + 1) % 60) < 30 ? b.tick(S) : null) }; }
 }
