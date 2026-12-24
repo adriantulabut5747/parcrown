@@ -27,7 +27,7 @@ void main(){
     float edge=smoothstep(.24,.03,d+(a.b-.5)*.20+sin(uT*1.3+s.x*2.+s.z*3.)*.03); float fm=edge*smoothstep(.18,.75,b.b*.7+a.a*.5)*.85+smoothstep(.45,.9,a.b*b.b*1.5)*.28; col=mix(col,vec3(.78,.87,.85)*(1.-ratio*.45),clamp(fm,0.,.62)); w=s; h=${WATER};
   } else if(fall>.02){ // water coming down in strands, faster as it falls, over the wet rock painted behind it
     float al=clamp((m.g-.53)*2.2,0.,1.); vec2 f=vec2(vS.x*.55+sin(vS.y*1.3+uT*.5)*.008,vS.y*.040); float a=texture2D(tW,f+vec2(0.,uT*.17)).b, b=texture2D(tW,f*vec2(2.7,1.7)+vec2(.31,uT*.33)).b, g=texture2D(tW,f*vec2(6.1,1.5)+vec2(.13,uT*.41)).a, q=a*.45+b*.33+g*.22;
-    float th=smoothstep(.36,.66,q+al*.22-.10), hi=smoothstep(.50,.78,q+al*.10); col=mix(col,mix(vec3(.13,.21,.21),vec3(.42,.55,.55),th)*(1.-ratio*.25),al*(.22+.50*th)); col=mix(col,vec3(.80,.90,.90)*(1.-ratio*.22),al*hi*.80); }
+float th=smoothstep(.34,.62,q+al*.14-.06), hi=smoothstep(.50,.74,q+al*.06); vec3 wt=mix(vec3(.15,.25,.26),vec3(.46,.60,.60),th); wt=mix(wt,vec3(.88,.97,.96),hi*.92)*(.72+.28*al)*(1.-ratio*.24); col=mix(col,wt,al*(.66+.34*max(th,hi))); }
   float cl=sin(w.x*.21+uT*.10)*sin(w.z*.17-uT*.07+1.)+.5*sin(w.x*.37-uT*.13+w.z*.29); col*=1.-(1.-ratio)*.34*smoothstep(.15,.95,cl);
   float s=sh(w+vec3(0.,.01,0.)); col*=mix(min(ratio*1.05,1.),1.,s);
   for(int i=0;i<4;i++){ if(uL[i].w>0.){ vec3 q=w-uL[i].xyz; float r=dot(q,q)/(uL[i].w*uL[i].w); if(r<1.) col+=(col*2.6+.03)*uLC[i]*(1.-r)*(1.-r); } }

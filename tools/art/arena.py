@@ -99,8 +99,11 @@ if PASS == 'data':
         T = towers([q] * 6); s.render.filepath = os.path.abspath(f'{R_}/{os.environ.get("PRE", "arena")}/{NAME}_data{q}.exr'); s.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; bpy.ops.render.render(write_still=True)
         for o in T: me_ = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(me_)
 else:
+    for o in bpy.data.objects:  # the game pours the water itself: the picture holds the wet rock behind it
+        if o.name.startswith('fall'): o.hide_render = True
     cycles(SPP, True); q = int(sys.argv[5]) if len(sys.argv) > 5 else 0
-    if q == 0: go(f'{NAME}_{PASS}0.exr', [0] * 6)
+    if q == 0 and os.environ.get('TOP'): go(f'{NAME}_{PASS}T.exr', [0] * 6, (0, 1, float(os.environ['TOP']), 1))  # only the far end, laid over the rest by compose.py
+    elif q == 0: go(f'{NAME}_{PASS}0.exr', [0] * 6)
     else:
         import json
         for i, b in enumerate(json.load(open(f'{R_}/arena/{NAME}_boxes.json'))):
