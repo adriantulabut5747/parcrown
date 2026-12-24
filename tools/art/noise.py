@@ -69,3 +69,20 @@ def _cells(P, s, jit):
 
 def cells(P, f=1.0, s=0, jit=1.0):  # nearest, second nearest, a random number per cell
     return _cells(np.asarray(P, np.float32) * np.asarray(f, np.float32), s, jit)
+
+@njit(parallel=True, cache=True, fastmath=True)
+def _plume(A, U, V, s):  # feathers in overlapping rows: how far to the nearest column edge, how far along the feather (0 root, 1 tip), how far off its shaft, a random number per feather
+    n = A.shape[0]; e = np.empty(n, np.float32); t = np.empty(n, np.float32); r = np.empty(n, np.float32); idn = np.empty(n, np.float32)
+    for i in prange(n):
+        x, y = U[i], V[i]; X, Y = int(np.floor(x)), int(np.floor(y)); a = 9.0; b = 9.0; d = 0; sx = 0.0
+        for u in range(-1, 2):
+            for v in range(-1, 2):
+                h = _h(X + u, Y + v, 11, s); px = X + u + 0.5 + 0.62 * ((h & 1023) / 1023.0 - 0.5); py = Y + v + 0.5 + 0.62 * (((h >> 10) & 1023) / 1023.0 - 0.5); q = np.sqrt((px - x) ** 2 + (py - y) ** 2)
+                if q < a: b = a; a = q; d = h
+                elif q < b: b = q
+        off = ((d >> 20) & 1023) / 1023.0; k = A[i] + off + 0.55 * a * a; f = np.floor(k); e[i] = b - a; t[i] = k - f; r[i] = a; idn[i] = (_h(d & 65535, int(f), 5, s) & 65535) / 65535.0
+    return e, t, r, idn
+
+def plume(P, flow, f, long, s=0):
+    fl = np.asarray(flow, np.float32); fl = fl / np.linalg.norm(fl); u = np.cross(fl, (0.0, 1.0, 0.0) if abs(fl[1]) < 0.8 else (1.0, 0.0, 0.0)); u = u / np.linalg.norm(u); v = np.cross(fl, u); P = np.asarray(P, np.float32)
+    return _plume((P @ fl * f / long).astype(np.float32), (P @ u * f).astype(np.float32), (P @ v * f).astype(np.float32), s)

@@ -88,8 +88,8 @@ def shroom(u, bone, c, h, r, g='body', col='#c23a26'):
     dots = lambda P, N: ss(0.36, 0.28, cells(P, 1.55 / r * 1.0, 5)[0]) * (N[:, 1] > 0.05); capm = blend(blend(plain(col, 0.35), plain('#fff4df', 0.6), dots), plain('#e8d3b0', 0.8), lambda P, N: ss(0.0, -0.3, N[:, 1])); u.add(ell((x + r * 0.05, y + h, z), (r, r * 0.72, r)).cut(half((x, y + h - r * 0.12, z), (0, 1, 0)), 0.01), bone, capm, g=g, k=0.004)
 
 def monkeys():
-    u = Unit('monkeys', tris=2500); BR, TN = '#7a4a28', '#e2b183'
-    fr = fur(BR, '#33190b', '#b87a48', lambda P, N: nrm(np.stack([0.3 * np.sign(P[:, 0]), -1 + 0 * P[:, 0], -0.4 + 0 * P[:, 0]], 1)), 26, 0.008, seed=3); tn = skin(TN, '#d98a63'); hand = leather('#6b4a35', 0.6, 40)
+    u = Unit('monkeys', tris=2750); BR, TN = '#7a4a28', '#e2b183'
+    fr = fur(BR, '#33190b', '#b87a48', lambda P, N: nrm(np.stack([0.3 * np.sign(P[:, 0]), -1 + 0 * P[:, 0], -0.4 + 0 * P[:, 0]], 1)), 26, 0.008, seed=3); f0 = fr; fr = blend(f0, fur('#4c2a16', '#1d0e06', '#8a5732', lambda P, N: nrm(np.stack([0.3 * np.sign(P[:, 0]), -1 + 0 * P[:, 0], -0.4 + 0 * P[:, 0]], 1)), 24, 0.009, seed=5), lambda P, N: ss(0.15, 0.75, -N[:, 2] * 0.55 + np.maximum(N[:, 1], 0) * 0.75 + 0.35 * noise(P, 9, 4))); tn = skin(TN, '#d98a63'); hand = leather('#6b4a35', 0.6, 40); palm = skin('#c98f63', '#a86a48')
     u.bone('hips', None, 0, 0.27, -0.05); u.bone('spine', 'hips', 0, 0.36, -0.03); u.bone('chest', 'spine', 0, 0.46, 0.0); u.bone('neck', 'chest', 0, 0.56, 0.03); u.bone('head', 'neck', 0, 0.6, 0.05); u.bone('jaw', 'head', 0, 0.6, 0.16)
     for s, m in (('L', 1), ('R', -1)):
         u.bone('arm' + s, 'chest', m * 0.13, 0.52, 0.02); u.bone('fore' + s, 'arm' + s, m * 0.22, 0.39, 0.0); u.bone('hand' + s, 'fore' + s, m * 0.25, 0.22, 0.05); u.bone('w' + s, 'hand' + s, m * 0.25, 0.18, 0.06); u.bone('leg' + s, 'hips', m * 0.085, 0.25, -0.03); u.bone('shin' + s, 'leg' + s, m * 0.13, 0.15, 0.04); u.bone('foot' + s, 'shin' + s, m * 0.13, 0.045, -0.02); u.bone('ear' + s, 'head', m * 0.21, 0.76, 0.03)
@@ -102,12 +102,17 @@ def monkeys():
     u.paints.append((grin, None)); eye(u, (0.066, 0.785, 0.225), (0.036, 0.046, 0.026), 'head', '#8a4a1c', (0.18, 0.02, 1))
     for i in range(5): a = -0.7 + i * 0.35; u.add(cone((np.sin(a) * 0.05, 0.91, 0.06), (np.sin(a) * 0.11, 1.0 + 0.03 * np.cos(a * 2) + 0.012 * (i % 2), 0.05 + 0.02 * (i % 2)), 0.035, 0.005), 'head', fr, k=0.03)
     u.both(ell((0.222, 0.765, 0.035), (0.062, 0.07, 0.03), ry(-18)), 'earL', fr, k=0.01); u.both(ell((0.226, 0.765, 0.054), (0.044, 0.05, 0.022), ry(-18)), 'earL', tn, k=0.004)
-    u.both(cone((0.115, 0.52, 0.01), (0.22, 0.38, 0.0), 0.062, 0.045), 'armL', fr, k=0.04); u.both(cone((0.22, 0.38, 0.0), (0.25, 0.24, 0.045), 0.045, 0.04), 'foreL', fr, k=0.015); u.both(ell((0.253, 0.195, 0.055), (0.04, 0.05, 0.045)), 'handL', hand, k=0.012)
-    for i in range(3): u.both(cone((0.235 + i * 0.022, 0.165, 0.075), (0.232 + i * 0.026, 0.125, 0.09), 0.016, 0.012), 'handL', hand, k=0.008)
+    u.both(cone((0.115, 0.52, 0.01), (0.22, 0.38, 0.0), 0.062, 0.045), 'armL', fr, k=0.04); u.both(cone((0.22, 0.38, 0.0), (0.25, 0.24, 0.045), 0.045, 0.04), 'foreL', fr, k=0.015); u.both(ell((0.253, 0.19, 0.055), (0.055, 0.058, 0.052)), 'handL', palm, k=0.014)
+    for i in range(3): u.both(cone((0.222 + i * 0.032, 0.155, 0.08), (0.216 + i * 0.038, 0.105, 0.102), 0.023, 0.018), 'handL', palm, k=0.008)
+    u.both(cone((0.212, 0.19, 0.075), (0.178, 0.158, 0.105), 0.021, 0.016), 'handL', palm, k=0.008)
     u.both(cone((0.085, 0.26, -0.02), (0.13, 0.155, 0.045), 0.08, 0.055), 'legL', fr, k=0.04); u.both(cone((0.13, 0.155, 0.045), (0.13, 0.05, -0.01), 0.05, 0.035), 'shinL', fr, k=0.015); u.both(ell((0.135, 0.028, 0.04), (0.045, 0.028, 0.085)), 'footL', hand, k=0.015)
     for i in range(3): u.both(ell((0.108 + i * 0.027, 0.02, 0.118), (0.014, 0.016, 0.02)), 'footL', hand, k=0.006)
     u.add(tube([(0, 0.26, -0.12, 0.034), (0.0, 0.25, -0.22, 0.03), (0, 0.36, -0.34, 0.028), (0.0, 0.52, -0.38, 0.027), (0.03, 0.68, -0.36, 0.028), (0.09, 0.77, -0.3, 0.027), (0.13, 0.73, -0.25, 0.02)], 5), ['tail1', 'tail2', 'tail3', 'tail4'], fr, k=0.02)
-    scarf(u, 'neck', (0, 0.545, 0.03), 0.095, 0.036, (0, 1, 0.2), knot=(0.06, 0.52, 0.12), L=0.12); return u
+    scarf(u, 'neck', (0, 0.545, 0.03), 0.095, 0.036, (0, 1, 0.2), knot=(0.06, 0.52, 0.12), L=0.12)
+    # What it steals goes on its back: a stoppered bottle of Ink on a cord.
+    u.group('gear', vox=0.009, dens=1.2); inkb = blend(glass('#12204e', 0.06), plain('#f1e6cc', 0.7), lambda P, N: ss(0.004, 0.0, np.maximum(np.abs(P[:, 1] - 0.405) - 0.022, np.abs(P[:, 0] - 0.0) - 0.034)) * (N[:, 2] < -0.3))
+    u.add(ell((0, 0.405, -0.165), (0.066, 0.068, 0.058)), 'chest', inkb, g='gear', k=0.0); u.add(cyl((0, 0.46, -0.165), (0, 0.505, -0.165), 0.026, 0.006), 'chest', glass('#12204e', 0.06), g='gear', k=0.012); u.add(tor((0, 0.482, -0.165), 0.029, 0.009, (0, 1, 0)), 'chest', leather('#c79a5a', 0.7), g='gear', k=0.002); u.add(cyl((0, 0.505, -0.165), (0.002, 0.535, -0.166), 0.022, 0.006), 'chest', wood('#c49a66', '#8a6238'), g='gear', k=0.001)
+    u.add(tube([(0.03, 0.485, -0.16, 0.0085), (0.11, 0.53, -0.07, 0.0085), (0.115, 0.525, 0.06, 0.0085), (0.03, 0.46, 0.112, 0.0085), (-0.08, 0.38, 0.105, 0.0085), (-0.135, 0.35, 0.0, 0.0085), (-0.09, 0.4, -0.11, 0.0085), (-0.03, 0.47, -0.155, 0.0085)], 5), 'chest', leather('#d9b98a', 0.8), g='gear', k=0.002); return u
 
 def hounds():
     u = Unit('hounds', tris=2700); DB, W = '#4a2d1c', '#efe4d2'
@@ -174,10 +179,12 @@ def parrot():
     u.group('wing', vox=0.0105, dens=1.2)
     band_ = lambda P, N: np.abs(P[:, 0]); yel, grn, blu = feather('#f0b322', '#9a6410', '#ffe070', fl, 17, 0.005, 2), feather('#2f9a4a', '#0f4a22', '#7ad07a', fl, 17, 0.005, 3), feather('#1f5fc8', '#0c2560', '#6ab0ff', fl, 14, 0.006, 4)
     wm = blend(blend(blend(red, yel, lambda P, N: ss(0.0, -0.03, P[:, 2] - 0.0 + 0.01 * noise(P, 20, 2))), grn, lambda P, N: ss(-0.045, -0.07, P[:, 2] + 0.01 * noise(P, 20, 3))), blu, lambda P, N: ss(-0.1, -0.13, P[:, 2] + 0.05 * np.clip(np.abs(P[:, 0]) - 0.45, 0, 1) + 0.01 * noise(P, 20, 4)))
+    def bands(P, N): z = P[:, 2] + 0.012 * noise(P, 20, 4) + 0.10 * np.clip(np.abs(P[:, 0]) - 0.36, 0, 1); C = mix(hexc('#d8301e'), hexc('#f6b826'), m1(ss(0.0, -0.025, z))); C = mix(C, hexc('#2f9f4c'), m1(ss(-0.045, -0.07, z))); C = mix(C, hexc('#2468d6'), m1(ss(-0.095, -0.13, z))); C = mix(C, hexc('#173d9a'), m1(ss(-0.2, -0.32, z))); return mix(C, hexc('#e9b93a'), m1(ss(0.3, 0.75, -N[:, 1]) * ss(-0.05, -0.12, z) * 0.75))
     u.both(tube([(0.1, 0.55, 0.03, 0.06), (0.24, 0.575, 0.045, 0.055), (0.42, 0.58, 0.035, 0.042), (0.62, 0.575, 0.0, 0.028)], 6, flat=((0, 1, 0), 0.6)), ['w1L', 'w2L', 'w3L'], wm, g='wing', k=0.02)
     for i in range(11):
-        t = i / 10; x = 0.13 + 0.5 * t; a = np.radians(8 + 62 * t ** 1.5); L = 0.25 + 0.1 * np.sin(t * 2.6); b = 'w1L' if x < 0.3 else 'w2L' if x < 0.5 else 'w3L'; d = V(np.sin(a), -0.02, -np.cos(a)); c = V(x, 0.57, 0.02 - 0.02 * t); u.both(tube([(*(c + d * L * q), 0.036 * (0.8 + 0.5 * np.sin(q * 2.6)) if q < 1 else 0.01) for q in (0, 0.35, 0.7, 0.92, 1)], 3, flat=((0, 1, 0), 0.24)).move(0, -0.004 * (i % 2), 0), b, wm, g='wing', k=0.004)
-    for i in range(5): s = i - 2; u.add(tube([(s * 0.02, 0.36, -0.18, 0.035), (s * 0.035, 0.29, -0.42, 0.034), (s * 0.05, 0.22 - 0.012 * abs(s), -0.7 + 0.05 * abs(s), 0.026), (s * 0.055, 0.2 - 0.012 * abs(s), -0.78 + 0.05 * abs(s), 0.005)], 4, flat=((0, 1, 0.2), 0.3)), ['tail1', 'tail2'], blend(red, blu, lambda P, N: ss(-0.42, -0.5, P[:, 2])) if i % 2 == 0 else blu, g='wing', k=0.006)
+        t = i / 10; x = 0.13 + 0.5 * t; a = np.radians(8 + 62 * t ** 1.5); L = 0.25 + 0.1 * np.sin(t * 2.6); b = 'w1L' if x < 0.3 else 'w2L' if x < 0.5 else 'w3L'; d = V(np.sin(a), -0.02, -np.cos(a)); c = V(x, 0.57, 0.02 - 0.02 * t); u.both(tube([(*(c + d * L * q), 0.036 * (0.8 + 0.5 * np.sin(q * 2.6)) if q < 1 else 0.01) for q in (0, 0.35, 0.7, 0.92, 1)], 3, flat=((0, 1, 0), 0.24)).move(0, -0.004 * (i % 2), 0), b, quill(bands, c, d, 0.040, L), g='wing', k=0.003)
+    tl = lambda k: (lambda P, N: mix(mix(hexc('#d02c1c'), hexc('#e8781e'), m1(np.full(len(P), 0.25 * (k % 2)))), hexc('#1f5ccc'), m1(ss(-0.46 - 0.05 * k, -0.60 - 0.05 * k, P[:, 2]))))
+    for i, s in enumerate((0, -1, 1, -2, 2)): L = 0.62 - 0.075 * abs(s); u.add(tube([(s * 0.016, 0.36 - 0.008 * abs(s), -0.18, 0.036), (s * 0.034, 0.30 - 0.012 * abs(s), -0.18 - L * 0.4, 0.040), (s * 0.052, 0.235 - 0.014 * abs(s), -0.18 - L * 0.8, 0.036), (s * 0.060, 0.205 - 0.014 * abs(s), -0.18 - L, 0.013)], 8, flat=((0, 1, -0.27), 0.46)), ['tail1', 'tail2'], quill(tl(abs(s)), (s * 0.016, 0.36, -0.18), (s * 0.044, -0.155, -L), 0.040, L * 1.03, sym=False), g='wing', k=0.003)
     u.both(cone((0.065, 0.32, -0.02), (0.075, 0.23, 0.0), 0.04, 0.02), 'legL', red, k=0.02)
     for i in range(3): u.both(tube([(0.075, 0.215, 0.0, 0.016), (0.075 + (i - 1) * 0.022, 0.185, 0.045, 0.014), (0.075 + (i - 1) * 0.03, 0.155, 0.05, 0.006)], 3), 'footL', leather('#4a443f', 0.6, 60), k=0.006)
     scarf(u, 'neck', (0, 0.61, 0.08), 0.112, 0.032, (0, 1, 0.35), knot=(0.0, 0.565, 0.19), L=0.13)
@@ -189,7 +196,7 @@ def hbandp(c, r, y, h, t, tilt):
     n = rx(tilt) @ V(0, 1, 0); a, b = ell(c, V(*r) + t), ell(c, V(*r) - 0.015); return Shape(lambda P: smax(smax(a(P), np.abs((P - V(0, y, c[2])) @ n) - h, 0.008), -b(P), 0.002), V(*c) - V(*r) - 0.03, V(*c) + V(*r) + 0.03)
 
 def swifts():
-    u = Unit('swifts', tris=1900, tex=256); fl = (0, -0.2, -1); dk = feather('#3d74b4', '#17385f', '#8cc4f2', fl, 20, 0.004, 1, 0.5); ed = feather('#234a78', '#0f2440', '#5f93c4', fl, 26, 0.003, 4, 0.4); cr = feather('#f3e2c6', '#b8966c', '#fffaf0', fl, 24, 0.003, 2); ch = feather('#f7ead2', '#dcc3a0', '#fffaf0', (0, -1, -.3), 52, 0.0012, 2, 0.8); rs = feather('#d95f30', '#a8421c', '#f5935a', (0, -1, -.3), 52, 0.0012, 3, 0.8)
+    u = Unit('swifts', tris=1900, tex=256); fl = (0, -0.2, -1); dk = feather('#3b74ba', '#214d84', '#74b0e8', fl, 32, 0.003, 1, 0.5, 1.7); ed = feather('#234a78', '#0f2440', '#5f93c4', fl, 26, 0.003, 4, 0.4); cr = feather('#f3e2c6', '#b8966c', '#fffaf0', fl, 24, 0.003, 2); ch = feather('#f7ead2', '#dcc3a0', '#fffaf0', (0, -1, -.3), 52, 0.0012, 2, 0.8); rs = feather('#d95f30', '#a8421c', '#f5935a', (0, -1, -.3), 52, 0.0012, 3, 0.8)
     u.bone('body', None, 0, 0.3, 0); u.bone('head', 'body', 0, 0.33, 0.13); u.bone('tail1', 'body', 0, 0.29, -0.16)
     for s, m in (('L', 1), ('R', -1)): u.bone('w1' + s, 'body', m * 0.07, 0.33, 0.03); u.bone('w2' + s, 'w1' + s, m * 0.25, 0.35, 0.03)
     bm = blend(dk, ch, lambda P, N: ss(0.05, 0.4, -N[:, 1])); hm = blend(blend(dk, ch, lambda P, N: ss(0.32, 0.29, P[:, 1])), rs, lambda P, N: ss(0.35, 0.33, P[:, 1]) * ss(0.2, 0.24, P[:, 2]) )
@@ -197,10 +204,11 @@ def swifts():
     eye(u, (0.076, 0.378, 0.246), (0.031, 0.036, 0.024), 'head', '#2a1608', (0.5, 0.05, 0.85)); u.add(tor((0, 0.318, 0.08), 0.098, 0.026, (0, 0.35, 1)), 'body', teamcloth(1.15, weave=0), k=0.004); u.add(ell((0, 0.352, -0.035), (0.082, 0.058, 0.105)), 'body', teamcloth(1.1, weave=0), k=0.004)
     # Wings: a pale bar behind the shoulder, long dark tips laid over each other like a fan that is nearly closed.
     bar = lambda t: blend(dk, cr, lambda P, N: ss(-0.035 - 0.05 * t, -0.075 - 0.06 * t, P[:, 2]) * ss(-0.155 - 0.09 * t, -0.115 - 0.08 * t, P[:, 2])); under = lambda m_: blend(m_, cr, lambda P, N: ss(0.2, 0.6, -N[:, 1]) * 0.85)
+    def flight(P, N): x = np.abs(P[:, 0]); e = P[:, 2] + 0.30 * np.clip(x - 0.09, 0, 1); C = mix(hexc('#4684c8'), hexc('#f3e2c6'), m1(ss(-0.02, -0.045, e) * ss(-0.115, -0.085, e))); C = mix(C, hexc('#1d4373'), m1(ss(-0.085, -0.115, e))); return mix(C, hexc('#f0dfc4'), m1(ss(0.2, 0.7, -N[:, 1]) * 0.85))
     u.group('wing', vox=0.0085)
     u.both(tube([(0.06, 0.33, 0.045, 0.056), (0.2, 0.352, 0.066, 0.052), (0.36, 0.347, 0.0, 0.044), (0.5, 0.327, -0.14, 0.032), (0.575, 0.312, -0.255, 0.014)], 8, flat=((0, 1, 0), 0.30)), ['w1L', 'w2L'], under(dk), g='wing', k=0.014)
-    for i in range(7): t = i / 6; x = 0.085 + 0.36 * t; u.both(tube([(x, 0.338 - 0.004 * (i % 2), 0.03 - 0.07 * t, 0.040), (x + 0.012 + 0.035 * t, 0.331, -0.085 - 0.08 * t, 0.040 - 0.004 * t), (x + 0.022 + 0.07 * t, 0.326, -0.135 - 0.115 * t, 0.017)], 5, flat=((0, 1, 0), 0.22)), 'w1L' if i < 4 else 'w2L', under(bar(t)), g='wing', k=0.011)
-    u.both(tube([(0.015, 0.296, -0.13, 0.046), (0.048, 0.291, -0.27, 0.034), (0.088, 0.286, -0.42, 0.011)], 6, flat=((0, 1, 0), 0.33)), 'tail1', under(ed), g='wing', k=0.012); return u
+    for i in range(7): t = i / 6; x = 0.085 + 0.36 * t; u.both(tube([(x, 0.338 - 0.004 * (i % 2), 0.03 - 0.07 * t, 0.040), (x + 0.012 + 0.035 * t, 0.331, -0.085 - 0.08 * t, 0.040 - 0.004 * t), (x + 0.022 + 0.07 * t, 0.326, -0.135 - 0.115 * t, 0.017)], 5, flat=((0, 1, 0), 0.22)), 'w1L' if i < 4 else 'w2L', quill(flight, (x, 0.334, 0.05 - 0.07 * t), (0.022 + 0.07 * t, -0.004, -0.165 - 0.045 * t), 0.036, 0.20 + 0.05 * t), g='wing', k=0.004)
+    u.both(tube([(0.015, 0.296, -0.13, 0.046), (0.048, 0.291, -0.27, 0.034), (0.088, 0.286, -0.42, 0.011)], 6, flat=((0, 1, 0), 0.33)), 'tail1', quill(lambda P, N: mix(np.broadcast_to(hexc('#1d4373'), (len(P), 3)), hexc('#e8d6b8'), m1(ss(0.2, 0.7, -N[:, 1]) * 0.7)), (0.015, 0.296, -0.13), (0.073, -0.01, -0.29), 0.042, 0.30), g='wing', k=0.004); return u
 
 def croc():
     u = Unit('croc', tris=3600); sc = scales('#4a6338', '#8aa35c', '#22331c', (13, 15, 13), 0.012, 2, 0.45, '#e3d7a8'); fine = scales('#4f6a3c', '#90aa62', '#26381f', (26, 26, 26), 0.006, 4, 0.45, '#e3d7a8'); bony_ = bony()

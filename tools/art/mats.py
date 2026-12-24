@@ -2,7 +2,7 @@
 # roughness, metal, team cloth, glow.
 import numpy as np
 from sdf import Mat, hexc, mix, ss, V, nrm
-from noise import noise, fbm, ridge, cells
+from noise import noise, fbm, ridge, cells, plume
 m1 = lambda t: np.asarray(t, np.float32)[:, None]
 def tone(P, c, lo, hi, f=5, s=0, o=3):  # a colour that wanders between darker and lighter
     n = fbm(P, f, o, s) * 1.6; return np.where(m1(n) > 0, mix(c, hi, m1(np.clip(n, 0, 1))), mix(c, lo, m1(np.clip(-n, 0, 1))))
@@ -108,11 +108,23 @@ def wood(c='#7a5636', dark='#3c2616', ax=(0, 1, 0), f=22, rough=0.7, seed=0, rel
         return Mat(len(P), np.clip(col * (1 + 0.2 * m1(fbm(P, 5, 2, seed + 6))), 0, 1), rel * (k * 0.5 - n * 0.5 - cr * 1.4), rough + 0.1 * k)
     return g
 
-def feather(c, dark=None, tip=None, flow=(0, -0.3, -1), f=16, rel=0.006, seed=0, rough=0.6):
+def feather(c, dark=None, tip=None, flow=(0, -0.3, -1), f=16, rel=0.006, seed=0, rough=0.6, long=2.1):
+    """Feathers laid over each other in rows: a pale shaft, slanted barbs, a lit tip and a shadow where the next one lies under it."""
     c = hexc(c); dark = c * 0.4 if dark is None else hexc(dark); tip = np.clip(c * 1.35 + 0.03, 0, 1) if tip is None else hexc(tip); fl = nrm(flow)
     def g(P, N, s):
-        a0 = (P @ fl); q = P - fl * m1(a0) * 0.68; a, b, i = cells(q, f, seed, 0.6); e = ss(0, 0.22, b - a); q1 = P - fl * m1(a0) * 0.9; ba = noise(q1, 80, seed + 2)
-        col = mix(dark, mix(c, tip, m1(i * 0.5)), m1(0.2 + 0.8 * e)) * (1 + 0.16 * m1(ba)); return Mat(len(P), col, rel * (e * 0.8 + 0.2 * np.clip(0.7 - a, 0, 1)) + 0.0006 * ba, rough)
+        w = 0.10 / f; Q = P + np.stack([noise(P, f * 0.45, seed + 5), noise(P, f * 0.45, seed + 6), noise(P, f * 0.45, seed + 7)], 1) * w * 2.2; e, t, r, i = plume(Q, flow, f * 1.12, long, seed)
+        edge = ss(0.0, 0.16, e); root = ss(0.0, 0.20, t); barb = 0.5 + 0.5 * np.sin((t * long * 1.3 - r * 1.5) * 30 + i * 6); shaft = ss(0.085, 0.02, r) * ss(0.98, 0.75, t); lit = ss(0.55, 0.97, t)
+        v = (0.35 + 0.65 * edge) * (0.45 + 0.55 * root); col = mix(dark, mix(c, tip, m1(np.clip(0.18 + 0.36 * i + 0.40 * lit + 0.30 * shaft, 0, 1))), m1(np.clip(v, 0, 1))) * (0.93 + 0.10 * m1(barb) + 0.07 * m1(noise(P, 70, seed + 2)))
+        return Mat(len(P), col, rel * (0.62 * t * ss(1.0, 0.94, t) + 0.30 * np.clip(1 - r * 1.3, 0, 1) + 0.12 * shaft + 0.08 * barb) , rough)
+    return g
+
+def quill(col, c0, d, w, L, rough=0.55, rel=0.004, sym=True):  # one long flight feather: `col` gives its colours, the shaft and its slanted barbs run along it
+    c0 = V(*c0); d = nrm(d); sd = nrm(np.cross(d, (0, 1, 0)))
+    def g(P, N, s):
+        Q = (np.stack([np.abs(P[:, 0]), P[:, 1], P[:, 2]], 1) if sym else P) - c0; a = Q @ d; b = (Q @ sd) / w; r = np.abs(b); u = np.clip(a / L, 0, 1.1); C = col(P, N); lo = C * 0.30
+        barb = 0.5 + 0.5 * np.sin((a / w * 1.0 + r * 1.3) * 9.5); split = ss(0.75, 1.0, noise(np.stack([a / w * 1.1 + r * 0.9, b * 0.2, 0 * a], 1), 1.0, 7) + 0.55) * ss(0.35, 0.8, r)
+        k = np.clip(0.22 + 0.78 * ss(1.02, 0.62, r), 0, 1) * (0.62 + 0.38 * ss(0.0, 0.35, u)) * (1 - 0.35 * split); C = mix(lo, C, m1(k)) * (0.90 + 0.16 * m1(barb)) * (1 + 0.10 * m1(np.sign(b) * ss(0.05, 0.2, r))); C = mix(C, np.clip(C * 1.5 + 0.10, 0, 1), m1(ss(0.13, 0.03, r) * ss(1.0, 0.8, u) * 0.8))
+        return Mat(len(P), C, rel * (0.5 * (1 - r) + 0.35 * ss(0.12, 0.03, r) + 0.15 * barb), rough)
     return g
 
 def bony(c='#e9dfc6', dark='#8d7a55', rough=0.45, seed=0):

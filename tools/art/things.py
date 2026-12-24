@@ -48,7 +48,7 @@ def watch():
     u.group('lamp', vox=0.0115); u.add(tube([(0.55, 1.98, 0.55, 0.014), (0.66, 2.06, 0.66, 0.014), (0.74, 1.98, 0.74, 0.012)], 5), 'top', iron(0.4), g='lamp', k=0); u.add(lathe((0.74, 1.8, 0.74), [(0, 0), (0.07, 0), (0.055, 0.03), (0.055, 0.13), (0.075, 0.14), (0.02, 0.18), (0, 0.19)], r=0.005), 'top', blend(iron(0.4), glow('#ffb84a', 1), lambda P, N: ss(0.03, 0.036, P[:, 1] - 1.8) * ss(0.13, 0.124, P[:, 1] - 1.8) * (np.abs(np.sin(np.arctan2(P[:, 0] - 0.74, P[:, 2] - 0.74) * 2)) > 0.3)), g='lamp', k=0); return u
 
 def cog():
-    u = Unit('cog', tris=4200, tex=512, vox=0.016); u.bone('base', None, 0, 0, 0); u.bone('turn', 'base', 0, 0.62, 0); u.bone('drum', 'turn', 0, 0.92, 0.02); u.bone('arm', 'turn', 0, 0.86, 0.5); u.bone('key', 'turn', -0.42, 0.88, -0.1)
+    u = Unit('cog', tris=4600, tex=512, vox=0.016); u.bone('base', None, 0, 0, 0); u.bone('turn', 'base', 0, 0.62, 0); u.bone('drum', 'turn', 0, 0.92, 0.02); u.bone('arm', 'turn', 0, 0.86, 0.5); u.bone('key', 'turn', -0.42, 0.88, -0.1)
     ir = iron(0.42, 0.7); dk = metal('#4a4e56', 0.38, 0.6, ham=0.0012); br = bronze(0.25, 0.4)
     # Three cast legs with lion feet, a ring gear, riveted case, brass corners.
     for i in range(3):
@@ -57,22 +57,36 @@ def cog():
     gear = lambda R, n, dep: Shape(lambda P: (lambda r, a: np.maximum(r - R - dep * np.clip(np.cos(a * n) * 2.2, -1, 1), 0))(np.hypot(P[:, 0], P[:, 2]), np.arctan2(P[:, 0], P[:, 2])), V(-R - 0.1, -1, -R - 0.1), V(R + 0.1, 1, R + 0.1))
     def gr(P): r = np.hypot(P[:, 0], P[:, 2]); a = np.arctan2(P[:, 0], P[:, 2]); return np.maximum((r - 0.33 - 0.022 * np.clip(np.cos(a * 18) * 2.5, -1, 1)) * 0.75, np.abs(P[:, 1] - 0.585) - 0.045)
     u.add(Shape(gr, V(-0.4, 0.5, -0.4), V(0.4, 0.66, 0.4)), 'base', br, k=0.002)
-    case = box((0, 0.9, 0), (0.33, 0.235, 0.36), 0.045).disp(lambda P: 0.015 * ss(0.012, 0.004, np.abs(np.abs(P[:, 0]) - 0.2)) * (np.abs(P[:, 2]) > 0.3) + 0.012 * ss(0.01, 0.004, np.abs(P[:, 1] - 0.8)))
-    u.add(case, 'turn', dk, k=0.0)
-    for sx in (1, -1):
-        for sz in (1, -1): u.add(box((sx * 0.32, 0.9, sz * 0.35), (0.042, 0.255, 0.042), 0.018), 'turn', br, k=0.004); [u.add(ell((sx * 0.365, y, sz * 0.35), 0.015), 'turn', gold(), k=0.002) for y in (0.72, 0.84, 0.96, 1.08)]
-        u.add(box((sx * 0.335, 0.9, 0), (0.012, 0.15, 0.2), 0.02), 'turn', teamcloth(0.95, weave=0, fold=0.002, wear=0.8), k=0.003)
-        for j in range(6): a = j * 1.047; u.add(ell((sx * 0.35, 0.9 + 0.13 * np.cos(a), 0.175 * np.sin(a)), 0.014), 'turn', gold(), k=0.001)
-    u.add(box((0, 1.15, 0), (0.36, 0.028, 0.39), 0.012), 'turn', br, k=0.004)
+    # An arched clockwork case: dark iron staves held by brass hoops, its works open at the back.
+    def arch(w, z0, z1, lo=0.665, hi=0.92, sq=1.22, r=0.02):
+        def f(P): y = np.maximum(P[:, 1] - hi, 0) * sq; q = np.maximum(hi - P[:, 1], 0) * 0.16; a = np.hypot(P[:, 0], y) - w + q * 0.35; return smax(smax(a * 0.85, np.abs(P[:, 2] - (z0 + z1) / 2) - (z1 - z0) / 2, r), lo - P[:, 1], r)
+        return Shape(f, V(-w - 0.02, lo - 0.02, z0 - 0.02), V(w + 0.02, hi + w / sq + 0.02, z1 + 0.02))
+    def staves(P, N, s):
+        M = dk(P, N, s); a = np.arctan2(P[:, 0], np.maximum(P[:, 1] - 0.92, 0.0) + 0.02) / 0.235; v = np.where(P[:, 1] > 0.92, a, 9 + (P[:, 1] - 0.665) / 0.085); g = np.abs(v - np.round(v)); on = np.abs(N[:, 2]) < 0.6; e = ss(0.07, 0.025, g) * on; rv = ss(0.012, 0.008, np.hypot((np.abs(g - 0.5) - 0.0) * 0.08, np.abs(np.abs(P[:, 2]) - 0.27))) * on; k = np.round(v - 0.5)
+        M.col[:] = mix(M.col * (1 + 0.22 * m1(np.sin(k * 5.1))), M.col * 0.25, m1(e)); M.col[:] = mix(M.col, hexc('#d9a74a'), m1(rv)); M.h[:] = M.h - 0.006 * e + 0.004 * rv; return M
+    u.add(arch(0.325, -0.36, 0.36), 'turn', staves, k=0.0)
+    for z in (-0.345, 0.345): u.add(arch(0.352, z - 0.032, z + 0.032, 0.66), 'turn', br, k=0.003)
+    u.add(arch(0.342, -0.028, 0.028, 0.66), 'turn', br, k=0.003); u.add(box((0, 0.675, 0), (0.365, 0.026, 0.395), 0.02), 'turn', br, k=0.006)
+    for z in (-0.38, 0.38):
+        for a in (-68, -42, 42, 68): u.add(ell((0.335 * np.sin(np.radians(a)), 0.92 + 0.335 / 1.22 * np.cos(np.radians(a)), z), 0.0155), 'turn', gold(), k=0.001)
+        for sx in (1, -1): [u.add(ell((sx * 0.336, y, z), 0.0155), 'turn', gold(), k=0.001) for y in (0.74, 0.86)]
+    for sx in (1, -1):  # a round boss in the side's colour, a gold cog on it
+        c = V(sx * 0.335, 0.885, 0.165 * 0 + 0.17); 
+        for zz in ((0.17,) if sx < 0 else (0.17, -0.18)): u.add(cyl((sx * 0.31, 0.875, zz), (sx * 0.357, 0.875, zz), 0.125, 0.012), 'turn', teamcloth(0.95, weave=0, fold=0.002, wear=0.8), k=0.002); u.add(tor((sx * 0.352, 0.875, zz), 0.125, 0.015, (1, 0, 0)), 'turn', gold(), k=0.002)
+    wheel = lambda c, R, n, th, dep, ho: Shape(lambda P, c=V(*c): (lambda r, a: np.maximum(np.maximum((r - R - dep * np.clip(np.cos(a * n) * 2.4, -1, 1)) * 0.75, np.abs(P[:, 2] - c[2]) - th), np.where((r > R * 0.36) & (r < R * 0.74), 0.013 - np.abs(((a / 6.283 * ho) % 1) - 0.5) * 6.283 * r / ho + 0.006, -1)))(np.hypot(P[:, 0] - c[0], P[:, 1] - c[1]), np.arctan2(P[:, 0] - c[0], P[:, 1] - c[1])), V(c[0] - R - 0.05, c[1] - R - 0.05, c[2] - th - 0.01), V(c[0] + R + 0.05, c[1] + R + 0.05, c[2] + th + 0.01))
+    u.bone('gb', 'turn', 0.085, 0.865, -0.42); u.bone('gs', 'turn', -0.155, 1.005, -0.42)
+    u.add(wheel((0.085, 0.865, -0.415), 0.155, 14, 0.02, 0.016, 5), 'gb', gold(0.24, 0.35), k=0); u.add(wheel((-0.155, 1.005, -0.415), 0.088, 8, 0.02, 0.016, 4), 'gs', br, k=0)
+    for c, r, b in (((0.085, 0.865), 0.034, 'gb'), ((-0.155, 1.005), 0.026, 'gs')): u.add(cyl((*c, -0.35), (*c, -0.455), r, 0.008), b, ir, k=0.001)
+    u.add(cyl((-0.17, 0.78, -0.35), (-0.17, 0.78, -0.4), 0.07, 0.01), 'turn', plain('#efe4c8', 0.35), k=0); u.add(tor((-0.17, 0.78, -0.4), 0.07, 0.014, (0, 0, 1)), 'turn', gold(), k=0.001); u.add(cone((-0.17, 0.78, -0.408), (-0.135, 0.825, -0.408), 0.009, 0.004), 'turn', plain('#a8231c', 0.4), k=0)
     # Throwing arm: a slotted mouth with a cog waiting in it.
-    u.add(box((0, 0.88, 0.46), (0.21, 0.1, 0.16), 0.03).cut(box((0, 0.88, 0.58), (0.17, 0.045, 0.14), 0.01), 0.006), 'arm', br, k=0.0); u.add(tor((0, 0.88, 0.5), 0.16, 0.012, (0, 1, 0)), 'arm', ir, k=0)
+    u.add(box((0, 0.87, 0.47), (0.205, 0.095, 0.16), 0.06).cut(box((0, 0.88, 0.58), (0.165, 0.045, 0.14), 0.02), 0.006), 'arm', br, k=0.0); u.add(tor((0, 0.88, 0.5), 0.16, 0.012, (0, 1, 0)), 'arm', ir, k=0)
     def cg(P): q = P - V(0, 0.88, 0.5); r = np.hypot(q[:, 0], q[:, 2]); a = np.arctan2(q[:, 0], q[:, 2]); return np.maximum(np.maximum((r - 0.135 - 0.018 * np.clip(np.cos(a * 10) * 2.5, -1, 1)) * 0.75, np.abs(q[:, 1]) - 0.022), 0.045 - r)
     u.add(Shape(cg, V(-0.17, 0.85, 0.33), V(0.17, 0.91, 0.67)), 'arm', gold(0.22, 0.4), k=0)
     # Spring drum on top, wound with brass, and the wind-up key.
     u.add(cyl((0, 1.17, -0.02), (0, 1.4, -0.02), 0.2, 0.02), 'drum', ir, k=0.002)
     for i in range(5): u.add(tor((0, 1.2 + i * 0.041, -0.02), 0.2, 0.0205, (0, 1, 0)), 'drum', br, k=0.002)
     u.add(ell((0, 1.4, -0.02), (0.17, 0.085, 0.17)), 'drum', gold(0.2, 0.25), k=0.01); u.add(cone((0, 1.45, -0.02), (0, 1.54, -0.02), 0.028, 0.02), 'drum', ir, k=0.01)
-    for i, c in enumerate(('#ff5a3a', '#ffd14a', '#5affa0')): u.add(ell((-0.14 + i * 0.14, 1.06, 0.365), (0.04, 0.04, 0.03)), 'turn', glow(c, 0.9), k=0.0); u.add(tor((-0.14 + i * 0.14, 1.06, 0.368), 0.043, 0.012, (0, 0, 1)), 'turn', gold(), k=0.002)
+    for i, c in enumerate(('#ff5a3a', '#ffd14a', '#5affa0')): u.add(ell((-0.13 + i * 0.13, 1.045 + 0.03 * (i == 1), 0.375), (0.04, 0.04, 0.03)), 'turn', glow(c, 0.9), k=0.0); u.add(tor((-0.13 + i * 0.13, 1.045 + 0.03 * (i == 1), 0.378), 0.043, 0.012, (0, 0, 1)), 'turn', gold(), k=0.002)
     u.add(cyl((-0.33, 0.88, -0.1), (-0.5, 0.88, -0.1), 0.024, 0.006), 'key', br, k=0.002)
     for s in (1, -1): u.add(tor((-0.53, 0.88 + s * 0.085, -0.1), 0.07, 0.022, (1, 0, 0)), 'key', br, k=0.01)
     return u
