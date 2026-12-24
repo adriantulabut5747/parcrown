@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>Parcrown, phone frames</title><meta name="robots" content="noindex">
 <style>body{margin:0;background:#222;display:flex;gap:12px;height:100vh;overflow:hidden}iframe{border:0;background:#000;flex:none}</style>
-<script>
+<body><script>
 // Test page: shows the game at real phone shapes. ?s=20:9,20:9&q=play%26dev  one frame per shape, each as tall as the window.
 const p = new URLSearchParams(location.search), H = innerHeight, q = p.getAll('q');
 (p.get('s') || '20:9').split(',').forEach((s, i) => { const [a, b] = s.split(':').map(Number), f = document.createElement('iframe'); f.style.width = Math.round(H * b / a) + 'px'; f.style.height = H + 'px'; f.src = './?' + (q[i] || q[0] || 'play&dev'); document.body.append(f); });
