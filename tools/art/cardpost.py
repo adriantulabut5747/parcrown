@@ -54,7 +54,7 @@ def paint(c):
                 p.spr(cell, x, y, s_, U(-.5, .5) if k == 'drop' else U(0, 6.28), v, .96, 0, U(3, 6) if near else U(0, 1.0), None if near else foc + U(-1.5, 1.0), 1 if k in ('drop',) else U(.45, 1))
                 if k == 'drop': p.spr(55, x - .012, y - .004, s_ * .5, 0, (1.6, 1.8, 2.2), .9, 1, 0, foc - .5, shade=0)
         elif k in ('clod', 'chip', 'cogs'):
-            for i in range(a[0] if a else 0): q = U(0, 1); an = U(-1.35, 1.35); d = .12 + .5 * U(0, 1) ** .7; near = i < 3; s_ = U(34, 60) if near else 5 + 20 * U(0, 1) ** 2; p.spr(int(r.integers(32, 35)) if U(0, 1) < .6 else 46, .5 + math.sin(an) * d * 1.05, .84 - math.cos(an) * d * .8, s_, U(0, 6.28), lin(a[1]) * U(.8, 1.7), 1, 0, U(2.5, 4) if near else U(0, .8), None if near else foc + U(-.8, .7))
+            for i in range(a[0] if a else 0): q = U(0, 1); an = U(-1.35, 1.35); d = .12 + .5 * U(0, 1) ** .7; near = i < 3; s_ = U(34, 60) if near else 5 + 20 * U(0, 1) ** 2; p.spr(int(r.integers(32, 35)) if U(0, 1) < .6 else 35, .5 + math.sin(an) * d * 1.05, .84 - math.cos(an) * d * .8, s_, U(0, 6.28), lin(a[1]) * U(.8, 1.7), 1, 0, U(2.5, 4) if near else U(0, .8), None if near else foc + U(-.8, .7))
         elif k in ('dustlow', 'smokelow', 'smokehigh'):
             for i in range(a[0]): lo = k != 'smokehigh'; x = U(-.05, 1.05); s_ = U(130, 260); y = U(.86, 1.04) if lo else U(.0, .16); p.spr(int(r.integers(16, 20)), x, y, s_, U(0, 6.28), lin(a[1]) * 1.05, U(.20, .42) if lo else .4, 0, U(5, 10), foc + U(-1.6, 1.2) if i % 3 else foc - 1.8, U(1.1, 1.7), shade=.55, soft=1.3)
         elif k == 'breach':  # the river thrown up round what comes out of it: a ragged crown, foam at its foot, rings running off

@@ -326,6 +326,13 @@ def shark():
     mouth = ell((0, 0.29, 0.72), (0.17, 0.085, 0.2), rx(-8)); u.add(mouth, 'head', plain('#6b1a18', 0.4), op='s', k=0.02); u.add(ell((0, 0.3, 0.7), (0.15, 0.06, 0.18), rx(-8)), 'head', plain('#7a1d1a', 0.4), k=0.0); u.add(tube([(0, 0.24, 0.5, 0.16), (0, 0.225, 0.68, 0.13), (0, 0.24, 0.85, 0.06)], 5, flat=((0, 1, 0), 0.45)), 'jaw', sk_, k=0.02)
     for i in range(9): a = -1.3 + i * 0.325; x, z = np.sin(a) * 0.14, 0.7 + np.cos(a) * 0.185; u.add(cone((x, 0.345, z), (x * 0.96, 0.285, z - 0.01), 0.022, 0.002), 'head', bony('#fbf6ea', '#cfc4a8', 0.2), k=0.003); u.add(cone((x * 0.86, 0.25, z - 0.03), (x * 0.86, 0.305, z - 0.035), 0.019, 0.002), 'jaw', bony('#fbf6ea', '#cfc4a8', 0.2), k=0.003)
     teeth = [p['s'] for g in u.groups.values() for p in g['parts'] if p['k'] == 0.003]
+    def hide(P, N, o):  # broken bars down the flanks like a tiger shark, a dark spine, old scars, and war paint on the fin that shows from above
+        x, y, z = P[:, 0], P[:, 1], P[:, 2]; body = ss(0.30, 0.44, y); up = ss(-0.25, 0.35, N[:, 1] + 0.10 * noise(P, 7, 3)); o.col = mix(o.col, hexc('#5f7484') * (0.86 + 0.28 * m1(noise(P, 5, 8)) + 0.12 * m1(noise(P, 34, 9))), m1(0.85 * up * (1 - o.team)))
+        w = np.sin(z * 25 + 3.2 * noise(P, 3.2, 21) + np.sign(x) * 1.1); br = ss(-0.25, 0.35, noise(P, 6, 5) + 0.25); bars = ss(0.25, 0.72, w) * br * ss(0.36, 0.47, y) * ss(0.72, 0.60, z) * ss(-1.0, -0.8, z); o.col = mix(o.col, hexc('#25313d'), m1(0.72 * bars * (y < 0.72)))
+        o.col = mix(o.col, hexc('#2c3a47'), m1(0.6 * ss(0.05, 0.015, np.abs(x)) * ss(0.5, 0.6, y) * (y < 0.72)))
+        for k, (a, c, d) in enumerate(((0.02, 0.62, 0.17), (0.05, 0.57, 0.20), (0.085, 0.53, 0.15))): t = (z - (0.42 - k * 0.012)) ; l = np.abs(x - (a + 0.42 * (t + 0.1) + 0.012 * np.sin(z * 30))); q = ss(0.0085, 0.003, l) * ss(d, d * 0.55, np.abs(t + 0.05)) * (y > 0.45); o.col = mix(o.col, hexc('#c9b9ae'), m1(0.85 * q)); o.rough = o.rough + 0.2 * q
+        f = ss(0.735, 0.765, y + 0.03 * noise(P, 9, 3)) * (z > -0.3) * (z < 0.4) * (np.abs(x) < 0.05); f = np.maximum(f, ss(0.62, 0.66, y + 0.02 * noise(P, 9, 4)) * (z < -0.95)); f = f * (0.55 + 0.45 * ss(-0.45, -0.1, noise(P, 30, 6))); o.team[:] = np.maximum(o.team, f); o.col = mix(o.col, np.full(3, 0.62, np.float32), m1(f))
+    u.paint(hide, 'body')
     def red(P, N, o):  # wet red inside the mouth, dark red in the gills
         q = (P - np.array([0, 0.29, 0.72], np.float32)) / np.array([0.178, 0.094, 0.208], np.float32); m = ss(1.02, 0.9, np.linalg.norm(q, axis=1)) * ss(0.196, 0.214, P[:, 1])
         for t in teeth: m = m * ss(0.0, 0.006, t(P))

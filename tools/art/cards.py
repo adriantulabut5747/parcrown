@@ -1,7 +1,7 @@
 # Paints the card pictures: python3 cards.py card[,card] [samples] [scale]. Figures come posed from posed.mjs; every card gets a place of its own.
 import sys, os, json, time; sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from render import *; from sdf import *; from noise import noise, fbm, ridge, cells
-from coat import coat
+from coat import coat; import mathutils
 A = os.path.dirname(os.path.abspath(__file__)); R_ = A + '/../../work'; P_ = R_ + '/cards/posed'; exec(open(f'{A}/flora.py').read()); H3 = lambda s: hexc(s)
 NAMES = sys.argv[1].split(','); SPP = int(sys.argv[2]) if len(sys.argv) > 2 else 64; SC = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0; W, H = 512, 640
 KIND = 'jungle'
@@ -147,8 +147,9 @@ def scene(c):
     if c == 'furnace': area((.2, .8, 1.2), 60, lin('#ff7a2a'), .5, (0, 0, 3)); area((0, 2.4, 0), 40, lin('#ff8a3a'), .6, (0, 0, -3))
     if J['files'] and not J.get('raw'): cl, fov, foc = frame(J, cp)
     if s[2] > -.1 and 'key' not in J: sg = -1 if s[0] > 0 else 1; o_ = area((sg * 2.3, 2.7, -2.3), 150, lin(J.get('rim', '#cfe6ff')), 1.3, (0, .9, 0)); o_.visible_glossy = c != 'croc'
+    if c == 'masked': o_ = area((-.5, 1.7, 7.4), 160, lin('#dcecff'), 3.2, (-.3, 1.0, 0)); o_.visible_diffuse = False; o_.visible_transmission = False
     json.dump({'foc': foc, 'fov': fov, 'to': [float(q) for q in cl]}, open(f'{R_}/cards/{c}.cam.json', 'w'))
-    cm = cam(cp, cl, fov, W, H, SC); cm.data.dof.use_dof = True; cm.data.dof.focus_distance = foc; cm.data.dof.aperture_fstop = {'stormfort': 2.4, 'field': 1.2}.get(KIND, 1.25); cycles(SPP, True, 5); sc = bpy.context.scene; vl = sc.view_layers[0]; vl.use_pass_z = True; vl.use_pass_mist = True
+    cm = cam(cp, cl, fov, W, H, SC); bpy.context.view_layer.update(); cm.matrix_world = cm.matrix_world @ mathutils.Matrix.Rotation(math.radians(J.get('roll', 0)), 4, 'Z'); cm.data.dof.use_dof = True; cm.data.dof.focus_distance = foc; cm.data.dof.aperture_fstop = {'stormfort': 2.4, 'field': 1.2}.get(KIND, 1.25); cycles(SPP, True, 5); sc = bpy.context.scene; vl = sc.view_layers[0]; vl.use_pass_z = True; vl.use_pass_mist = True
     w = sc.world.mist_settings; w.start = foc + .6; w.depth = 3 * J['haze'][2]; w.falloff = 'LINEAR'; sc.render.image_settings.media_type = 'MULTI_LAYER_IMAGE' if hasattr(sc.render.image_settings, 'media_type') else sc.render.image_settings.file_format; sc.render.filepath = os.path.abspath(f'{R_}/cards/{c}.exr'); sc.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; bpy.ops.render.render(write_still=True)
 for c in NAMES:
     t0 = time.time()
