@@ -17,7 +17,7 @@ def ground(x, z):  # the floor of each place
     elif K == 'roof': u = z / .34; row = np.floor(u); v = x / .30 + .5 * (row % 2); c = np.modf(np.abs(np.sin(row * 12.9 + np.floor(v) * 78.2)) * 4375.5)[0]; fv, fu = np.modf(v + 100)[0] - .5, np.modf(u + 100)[0]; round_ = np.sqrt(np.maximum(0, .25 - fv * fv)) * 2; h = .07 * round_ + .07 * fu; col = mix(H3('#2c3a42'), H3('#4c5e66'), m1(c)) * m1(.55 + .5 * round_) * (1 + .1 * m1(gr)); mo = ss(.15, .5, f2); col = mix(col, H3('#4f6242'), m1(mo * .5)); ro = np.full(n, .5, np.float32)
     elif K == 'workshop': v = x / .42; c = np.modf(np.abs(np.sin(np.floor(v) * 12.9)) * 4375.5)[0]; fv = np.abs(np.modf(v + 100)[0] - .5); wg = noise(P * V(9, 1, .8), 1.5, 7); col = mix(H3('#5a3f26'), H3('#8a6640'), m1(np.clip(c + .3 * wg, 0, 1))) * (1 + .12 * m1(gr)); g = ss(.5, .46, fv); col = col * m1(.25 + .75 * g); h = .012 * g + .01 * wg; ro = np.full(n, .6, np.float32)
     elif K == 'cinder': a = ridge(P, 1.1, 5, 54); a_, b_, cc = cells(P + .12 * f2[:, None], 1.3, 47); cr = ss(.07, .0, b_ - a_); col = mix(H3('#2a2422'), H3('#554a44'), m1(np.clip(a, 0, 1))) * (1 + .12 * m1(gr)); h = h + .10 * a - .05 * cr; GLOW[:] = [cr * ss(-.2, .3, f1)]; col = mix(col, H3('#ff7a24'), m1(cr * ss(-.2, .3, f1)))
-    elif K == 'litter': a_, b_, cc = cells(P + .1 * f2[:, None], 8, 47); col = mix(mix(H3('#5c4426'), H3('#a0702e'), m1(cc)), H3('#4c5a2c'), m1(ss(.1, .5, f2) * .6)) * (1 + .16 * m1(gr)); h = h + .03 * (cc - .5)
+    elif K == 'litter': a_, b_, cc = cells(P + .1 * f2[:, None], 8, 47); col = mix(mix(H3('#33241a'), H3('#5a3f26'), m1(cc)), H3('#3c4426'), m1(ss(.1, .5, f2) * .5)) * (1 + .3 * m1(gr)); h = h + .03 * (cc - .5)
     elif K == 'river': col = mix(H3('#6d6a4e'), H3('#a59a78'), m1(ss(-.4, .5, f2))); h = -.55 + .25 * f1 + 1.1 * ss(2.6, 4.4, np.abs(x)) + 1.0 * ss(-4.5, -7.5, z); col = mix(col, grass, m1(ss(-.05, .2, h)))
     return h.astype(np.float32), np.clip(col, .003, 1).astype(np.float32), ro.astype(np.float32)
 GLOW = []; TEAM = '#2f7df0'
@@ -69,7 +69,7 @@ def place(kind):
     elif kind == 'field': tf(2000, (.8, 1.7), 1.0); fn(16, (-5, 5, -5, 1.2), (.6, 1), 1.9); rk(8, (-4, 4, -4, 1)); trees([(-4.8, -7, .6), (5, -9, .66)], LF); bank(-12, 22, -.2, 1.5, LF, 10)
     elif kind == 'workshop': wall(S)
     elif kind == 'cinder': rk(20, (-5, 5, -6, 1.6), (.4, 1.2), 1.6); [tile(f'cliff{i % 2}', S, x, z, r, y, s=1.1) for i, (x, z, r, y) in enumerate([(-5.2, -5.5, 30, -.6), (5.2, -6, -30, -.6), (0, -9.5, 0, -.8)])]
-    elif kind == 'litter': fn(20, (-3.4, 3.4, -3, 1.2), (.6, 1.0), 1.5); br(14, (-3.4, 3.4, -3.4, .6), (.6, 1.1), 1.6); c = coll_of('fl', [leaf(.17, .07, .3, .4, 3), leaf(.13, .06, .5, .7, 3), leaf(.2, .07, .15, .2, 3)], AU); n = 900; x, z = rs.uniform(-3, 3, n), rs.uniform(-3.4, 2, n); r = np.stack([rs.uniform(-.4, .4, n), rs.uniform(-.4, .4, n), rs.uniform(0, 6.3, n)], 1); y = at(x, z) + rs.uniform(.01, .05, n); scatter(c, np.stack([x, y, z], 1), r, rs.uniform(.7, 1.3, n), rs.randint(0, 3, n), 'fallen'); trees([(-1.9, -2.7, .6), (2.3, -3.6, .6)], DL); bank(-6.5, 24, .4, 4, DL)
+    elif kind == 'litter': fn(20, (-3.4, 3.4, -3, 1.2), (.6, 1.0), 1.5); br(14, (-3.4, 3.4, -3.4, .6), (.6, 1.1), 1.6); FA = leafmat('fallen', ('#6b3a17', '#a85a1e', '#c98a34', '#8a5a2c', '#d8a84a'), 1.6, .22, .52); c = coll_of('fl', [fallen(i % 3, 40 + i) for i in range(18)], FA); n = 6200; x, z = rs.uniform(-3.4, 3.4, n), rs.uniform(-4.2, 2.2, n); up = rs.uniform(0, 1, n) ** 3; r = np.stack([rs.normal(0, .16 + .5 * up, n), rs.uniform(0, 6.3, n) * 0 + rs.normal(0, .16 + .5 * up, n), rs.uniform(0, 6.3, n)], 1); y = at(x, z) + .008 + .035 * rs.uniform(0, 1, n) + .05 * up; scatter(c, np.stack([x, y, z], 1), r, rs.uniform(.75, 1.3, n) * 1.15, rs.randint(0, 18, n), 'fallen'); trees([(-1.9, -2.7, .6), (2.3, -3.6, .6)], DL); bank(-6.5, 24, .4, 4, DL)
     elif kind == 'slope': tf(1300, (.8, 1.6), 1.2); rk(12, (-4, 4, -5, 1.2), (.3, .8), 1.7); [tile(f'kerb{i % 4}', S, sx * 2.3, z, 90) for i, (sx, z) in enumerate(((-1, -3), (1, -3.4), (-1, -5.4), (1, -5.8)))]; trees([(-4, -6, .62), (4.2, -7, .62)], LF); bank(-10.5, 26, 1.4, 4.4, LF, 10)
     elif kind == 'stormfort': tile('left0', S, 0, 0, 8, 0, 'forts', 1.15); fn(20, (-5, 5, -5, 2), (.7, 1.2), 2.6); trees([(-4, -4.6, .75), (4.6, -5, .75)], DL); bank(-9.5, 22, .4, 4, DL)
 def fence(S):
@@ -83,7 +83,12 @@ def fence(S):
 FLAG = lambda: '#a3211c' if TEAM != '#2f7df0' else '#1f5fc8'
 def flagsets():
     for x, z, h, col, ph in ((-1.75, -1.5, 3.1, FLAG(), 0), (1.7, -2.1, 3.3, FLAG(), 2), (-3.4, -3.6, 3.3, '#c8973c', 4), (3.6, -4.2, 3.4, '#c8973c', 1)):
-        n, m_ = 26, 40; u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m_)); X = x + (u - .5) * 1.05; tail = .22 * (np.abs(u - .5) * 2) * ss(.7, 1, v); Y = h - v * 1.9 + tail * -1; Zz = z + .10 * np.sin(v * 5 + u * 3 + ph) * v + .05 * np.sin(u * 9 + ph); i = np.arange(n * m_, dtype=np.int32).reshape(m_, n); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); c = np.repeat(H3(col)[None], n * m_, 0).copy(); ed = np.minimum(np.minimum(u, 1 - u), v * 1.8).ravel(); c[ed < .07] = H3('#e0b34a'); q = np.hypot((u - .5) * 1.05, (v - .42) * 1.9).ravel(); c[np.abs(q - .25) < .03] = H3('#f0c65a'); c[q < .13] = H3('#f0c65a'); d = np.zeros((n * m_, 4), np.float32); d[:, 0] = .8; mt = fortmat('cloth' + str(ph)); meshobj('flag', np.stack([X.ravel(), Y.ravel(), Zz.ravel()], 1), f, c.astype(np.float32), d, mt)
+        n, m_ = 170, 300; u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m_)); X = x + (u - .5) * 1.05; tail = .22 * (np.abs(u - .5) * 2) * ss(.7, 1, v); Y = h - v * 1.9 + tail * -1; Zz = z + .10 * np.sin(v * 5 + u * 3 + ph) * v + .05 * np.sin(u * 9 + ph); i = np.arange(n * m_, dtype=np.int32).reshape(m_, n); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); c = np.repeat(H3(col)[None], n * m_, 0).copy(); U_, V_ = (u - .5).ravel() * 1.05, (v.ravel() - .40) * 1.9; ed = np.minimum(np.minimum(u, 1 - u) * 1.05, np.minimum(v * 1.9, (1 - v) * 1.9)).ravel(); go, ge = H3('#e0b34a'), H3('#f4cf6c'); mx = lambda c, k, w: c + (k - c) * w[:, None]
+        weave = 1 + .05 * np.sin(U_ * 420) * np.sin(V_ * 420); fold = .86 + .14 * np.sin(v.ravel() * 5 + u.ravel() * 9 + ph); c = c * (weave * fold)[:, None]
+        r_ = np.hypot(U_, V_); cy = V_ + .015; sp = np.abs(((U_ + .165) / .0825) % 2 - 1); top = -.085 + .125 * (1 - sp) + .03 * (np.abs(U_) / .165); crown = np.minimum(np.minimum(cy - top, .105 - cy), .165 - np.abs(U_) - .25 * np.clip(cy, -.1, .1) * -1 * .3)  # a three-pointed crown
+        ball = np.min([np.hypot(U_ - q, cy - w) for q, w in ((0, -.115), (-.165, -.085), (.165, -.085))], 0); band_ = np.abs(cy - .062) - .008; dots = np.min([np.hypot(U_ - q, cy - .02) for q in (-.09, 0, .09)], 0)
+        w = np.maximum.reduce([ss(.055, .049, ed), ss(.007, .001, np.abs(ed - .085) - .003), ss(.017, .012, np.abs(r_ - .272)), ss(.004, .0, np.abs(r_ - .305) - .003), ss(-.002, .003, crown), ss(.026, .021, ball)]); dk = np.maximum(ss(.003, -.002, band_), ss(.017, .012, dots)) * ss(-.002, .003, crown)
+        c = mx(mx(c, ge * weave[:, None], w), c * .5 if False else H3(col) * .7, dk).clip(0, 1); d = np.zeros((n * m_, 4), np.float32); d[:, 0] = .8; mt = fortmat('cloth' + str(ph)); meshobj('flag', np.stack([X.ravel(), Y.ravel(), Zz.ravel()], 1), f, c.astype(np.float32), d, mt)
         for (p, s) in (((x, h / 2, z - .04), (.035, h)),): bpy.ops.mesh.primitive_cylinder_add(radius=s[0], depth=s[1], location=Z(p)); bpy.context.object.data.materials.append(bpy.data.materials.get('wood') or solid('wood', '#6a4a2c', .7))
         bpy.ops.mesh.primitive_cylinder_add(radius=.028, depth=1.2, location=Z((x, h, z)), rotation=(0, math.pi / 2, 0)); bpy.context.object.data.materials.append(bpy.data.materials.get('gold') or solid('gold', '#d9a63c', .28, 1))
 def solid(n, c, r, m=0): q = bpy.data.materials.new(n); b = nodes(q)[0]['Principled BSDF']; b.inputs['Base Color'].default_value = (*lin(c), 1); b.inputs['Roughness'].default_value = r; b.inputs['Metallic'].default_value = m; return q
@@ -100,15 +105,23 @@ def gear(x, y, z, r, n, m, t=.12):
     ringm(o, i_); ringm(h_, h_ * .45); 
     for s in range(5): th = s * 2 * np.pi / 5; d = np.array([np.cos(th), np.sin(th)]); p = np.array([-d[1], d[0]]) * r * .07; q = len(v); v.extend([(*(d * rr + sg * p), zz) for rr in (r * .17, r * .7) for sg in (1, -1) for zz in (t * .35, -t * .35)]); f.extend([(q, q + 2, q + 6, q + 4), (q + 1, q + 5, q + 7, q + 3), (q, q + 4, q + 5, q + 1), (q + 2, q + 3, q + 7, q + 6)])
     ob = meshobj('gear', np.array(v, np.float32) + np.array([x, y, z], np.float32), np.array(f, np.int32), None, None, m, False); b = ob.modifiers.new('b', 'BEVEL'); b.width = .012; b.segments = 2
-def netmesh(c, r):
-    M_ = solid('rope', '#d8b87a', .9); n = 11
-    def p(u, v): rr = math.hypot(u, v); a = math.atan2(v, u); q = min(1.0, max(abs(u), abs(v))); return (c[0] + math.cos(a) * q * r * 1.02, c[1] + .45 - 1.25 * q * q + .10 * math.sin(a * 5 + 1) * q, c[2] + math.sin(a) * q * r * .8)
+def netmesh(c, r):  # a thrown net closing round the bird: two-strand rope, knots where they cross, lead weights on the rim
+    M_ = solid('rope', '#cda86a', .85); K_ = solid('knot', '#a87f48', .9); n = 13; rs = np.random.RandomState(4)
+    def p(u, v):
+        q = max(abs(u), abs(v)); a = (math.atan2(v, u) if q > 1e-6 else 0) + .52; f = q * 1.98; w = 1 + .05 * math.sin(a * 3 + 1) + .035 * math.sin(a * 5 + f * 3); R = r * .60 * w; fl = max(0, q - .78) ** 2 * 5.5
+        sag = .018 * math.sin(u * 19) * math.sin(v * 19); return np.array([c[0] + math.cos(a) * (R * math.sin(f) * 1.10 + fl * r * .5 - sag), c[1] + .06 + R * math.cos(f) * .98 - fl * .10 - sag - .05 * math.sin(a * 5 + 1) * q ** 4, c[2] + math.sin(a) * (R * math.sin(f) * .95 + fl * r * .5)])
+    def rope(P, rad, m):
+        P = np.array(P); T_ = np.gradient(P, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None] + 1e-9; s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); A = np.cross(T_, [.13, .97, .21]); A /= np.linalg.norm(A, axis=1)[:, None] + 1e-9; B = np.cross(T_, A)
+        for k in range(3):
+            h = s * (2.1 / rad / 6) * 2 + k * 2.0944; Q = P + (A * np.cos(h)[:, None] + B * np.sin(h)[:, None]) * rad * .55; cu = bpy.data.curves.new('r', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = rad * .62; cu.bevel_resolution = 2; sp = cu.splines.new('POLY'); sp.points.add(len(Q) - 1); sp.points.foreach_set('co', np.stack([Q[:, 0], -Q[:, 2], Q[:, 1], np.ones(len(Q))], 1).astype(np.float32).ravel()); o = bpy.data.objects.new('r', cu); bpy.context.scene.collection.objects.link(o); cu.materials.append(m)
+    def ball(q, R, m): bpy.ops.mesh.primitive_uv_sphere_add(radius=R, location=Z(q), segments=20, ring_count=12); bpy.context.object.data.materials.append(m); bpy.ops.object.shade_smooth(); return bpy.context.object
     for d in range(2):
         for i in range(n):
-            t = i / (n - 1) * 2 - 1; cu = bpy.data.curves.new('r', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .022 if abs(t) < .99 else .034; sp = cu.splines.new('POLY'); sp.points.add(40)
-            for j in range(41): s = j / 20 - 1; q = Z(p(t, s) if d else p(s, t)); sp.points[j].co = (*q, 1)
-            o = bpy.data.objects.new('r', cu); bpy.context.scene.collection.objects.link(o); cu.materials.append(M_)
-    for k in range(10): a = k / 10 * 6.283; q = p(math.cos(a) * 1.3, math.sin(a) * 1.3); bpy.ops.mesh.primitive_uv_sphere_add(radius=.075, location=Z(q)); bpy.context.object.data.materials.append(bpy.data.materials.get('lead') or solid('lead', '#5c5a56', .4, 1)); bpy.ops.object.shade_smooth()
+            t = i / (n - 1) * 2 - 1; L = [s / 130 - 1 for s in range(261)]; rope([p(t, s) if d else p(s, t) for s in L], .0135 if abs(t) < .99 else .021, M_)
+    for i in range(n):
+        for j in range(n): o = ball(p(i / (n - 1) * 2 - 1, j / (n - 1) * 2 - 1), .026, K_); o.scale = (1.15, .8, 1); o.rotation_euler = tuple(rs.uniform(0, 3, 3))
+    pb = bpy.data.materials.get('lead') or solid('lead', '#6c6a66', .38, 1)
+    for k in range(16): a = k / 16 * 6.283; u, v = math.cos(a), math.sin(a); m = max(abs(u), abs(v)); q = p(u / m, v / m); q[1] -= .05; o = ball(q, .058, pb); o.scale = (.82, .82, 1.25)
 def frame(J, cp):  # looks at the first figure and picks the lens so it fills the card; the others count by half
     cp = V(*cp); B = []
     for n_, f_ in J['files']: v = np.fromfile(f'{P_}/{f_}.v', np.float32).reshape(-1, 6)[:, :3]; B.append(v[::7])
@@ -126,7 +139,7 @@ def scene(c):
     for q_, (n_, f_) in enumerate(J['files']):
         figure(n_, f_)
         if os.environ.get('HAIR', '1') == '1': coat(n_, f_, P_, f'{P_}/{n_}_a.png', J['u'][q_][6] if len(J['u'][q_]) > 6 else 1, .55 if q_ and not J.get('raw') else 1)
-    if 'net' in J: q = np.fromfile(f"{P_}/{J['files'][0][1]}.v", np.float32).reshape(-1, 6)[:, :3]; m = (q.min(0) + q.max(0)) / 2; netmesh((m[0], m[1] + .22, m[2]), J['net'][3])
+    if 'net' in J: q = np.fromfile(f"{P_}/{J['files'][0][1]}.v", np.float32).reshape(-1, 6)[:, :3]; print('BIRD', q.min(0), q.max(0)); netmesh(J['net'][:3], J['net'][3])
     if c == 'furnace': area((.2, .8, 1.2), 60, lin('#ff7a2a'), .5, (0, 0, 3)); area((0, 2.4, 0), 40, lin('#ff8a3a'), .6, (0, 0, -3))
     if J['files'] and not J.get('raw'): cl, fov, foc = frame(J, cp)
     if s[2] > -.1 and 'key' not in J: sg = -1 if s[0] > 0 else 1; area((sg * 2.3, 2.7, -2.3), 150, lin(J.get('rim', '#cfe6ff')), 1.3, (0, .9, 0))

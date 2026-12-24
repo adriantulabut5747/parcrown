@@ -230,15 +230,20 @@ def shields():
         a = i * 0.4488; R = ry(np.degrees(a)); q = V(np.sin(a) * 0.17, 0.335, np.cos(a) * 0.145); u.add(box(q, (0.032, 0.085, 0.0125), 0.01, R @ rx(-13)), 'hips', leather('#7a4522' if i % 2 else '#66381b', 0.5, seed=i), g='skirt', k=0.002); u.add(ell(q + R @ V(0, -0.055, 0.028), 0.0145), 'hips', gold(), g='skirt', k=0.001)
     cape(u, red, 0.67, 0.13, 0.16, 0.25, -0.12, -0.29); u.both(ell((0.12, 0.665, 0.085), (0.026, 0.026, 0.015)), 'chest', gold(), k=0.002)
     # The round shield on the left arm, the short spear in the right hand.
-    u.group('shield', vox=0.0115, dens=1.0, uv=1.0); C = V(0.31, 0.44, 0.15); n = nrm(V(0.16, 0.1, 1)); u.bone('shield', 'handL', *C)
-    def sh(P): q = P - C; h = q @ n; r = np.linalg.norm(q - h[:, None] * n, axis=1); dome = h - 0.075 * (1 - (r / 0.29) ** 2); return smin(np.maximum(np.abs(dome) - 0.014, r - 0.275), np.hypot(r - 0.27, h) - 0.024, 0.01)
-    bx = nrm(np.cross(V(0, 1, 0), n)); by_ = np.cross(n, bx)
+    u.group('shield', vox=0.0095, dens=1.5, uv=1.25); C = V(0.31, 0.44, 0.165); n = nrm(V(0.16, 0.1, 1)); u.bone('shield', 'handL', *C)
+    bx = nrm(np.cross(V(0, 1, 0), n)); by_ = np.cross(n, bx); DR = 0.29
+    def mark(a, b, r):  # the raised bronze: a broad chevron with a ridge, an inner ring, short rays under the arms
+        t = np.abs(b - 0.128 + np.abs(a) * 1.28) * 0.616; w = 0.030 + 0.012 * ss(0.03, 0.2, np.abs(a)); chev = np.maximum(t - w, np.maximum(r - 0.222, -0.155 - b)); ring_ = np.abs(r - 0.226) - 0.0075
+        ray = np.maximum(np.abs(np.abs(a) - 0.052 + (b + 0.05) * 0.18) - 0.0085 - 0.05 * np.clip(-b - 0.07, 0, 0.1), np.maximum(b + 0.068, r - 0.205)); return chev, np.minimum(ring_, ray), t
+    def sh(P):
+        q = P - C; h = q @ n; a = q @ bx; b = q @ by_; r = np.hypot(a, b); c, o, t = mark(a, b, r); rel = 0.017 * ss(0.005, -0.006, c) * (1 - 0.3 * np.clip(t / 0.04, 0, 1)) + 0.009 * ss(0.004, -0.005, o); front = h - 0.075 * (1 - (r / DR) ** 2)
+        return smin(np.maximum(np.maximum(front - 0.014 - rel, -front - 0.014), r - 0.275), np.hypot(r - 0.268, h - 0.004) - 0.026, 0.008)
     def shm(P, N, s):
-        q = P - C; a = q @ bx; b = q @ by_; r = np.hypot(a, b); an = np.arctan2(a, b); f = (q @ n) - 0.075 * (1 - (r / 0.29) ** 2) > -0.004; A = leather('#cfcfcf', 0.42, 22, 3, 0.5, team=1)(P, N, s); A.col *= 0.62; B = bronze(0.28, 0.45, 2)(P, N, s); D = wood('#5a3a20')(P, N, s)
-        lam = np.abs(b - 0.03 + np.abs(a) * 1.55 - 0.1) < 0.021; w = ((r > 0.236) | (lam & (r < 0.215) & (b > -0.15)) | (r < 0.03)).astype(np.float32); w = np.where(f, w, 0.0)
+        q = P - C; a = q @ bx; b = q @ by_; r = np.hypot(a, b); c, o, t = mark(a, b, r); f = (q @ n) - 0.075 * (1 - (r / DR) ** 2) > -0.004; A = leather('#cfcfcf', 0.42, 22, 3, 0.5, team=1)(P, N, s); D = wood('#5a3a20')(P, N, s); B = bronze(0.26, 0.4, 2)(P, N, s)
+        e = np.minimum(c, o); w = np.maximum(ss(0.003, -0.003, e), ss(0.236, 0.243, r)); ao = ss(0.026, 0.0, e) * 0.5 + 0.55 * ss(0.205, 0.243, r); A.col *= 0.66 * (1 - 0.75 * m1(np.clip(ao, 0, 1))) * (1 + 0.18 * m1(noise(P, 7, 5))); w = np.where(f, w, 0.0)
         for k in ('h', 'rough', 'metal', 'team', 'glow'): setattr(A, k, np.where(f, mix(getattr(A, k), getattr(B, k), w), getattr(D, k)))
-        A.col = np.where(m1(f), mix(A.col, B.col, m1(w)), D.col); A.h += 0.005 * w; return A
-    u.add(Shape(sh, C - 0.33, C + 0.33), 'shield', shm, g='shield', k=0)
+        A.col = np.where(m1(f), mix(A.col, B.col, m1(w)), D.col); return A
+    u.add(Shape(sh, C - 0.33, C + 0.33), 'shield', shm, g='shield', k=0); u.add(ell(C + n * 0.088 - by_ * 0.012, (0.05, 0.034, 0.05), aim(n)), 'shield', gold(0.2, 0.25), g='shield', k=0.004); u.add(cone(C + n * 0.105 - by_ * 0.012, C + n * 0.155 - by_ * 0.012, 0.022, 0.004), 'shield', gold(0.2, 0.25), g='shield', k=0.012)
     for i in range(14): a = i * 0.4488; u.add(ell(C + (bx * np.cos(a) + by_ * np.sin(a)) * 0.27 + n * 0.02, 0.0145), 'shield', gold(), g='shield', k=0.001)
     spear(u, L=0.72); return u
 def spear(u, bone='wR', at=(-0.295, 0.355, 0.045), L=0.8, g='blade', tm=True):

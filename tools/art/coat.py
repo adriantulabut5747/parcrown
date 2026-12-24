@@ -20,6 +20,7 @@ def lay(n, P, N):  # at rest points: which way the fur lies, how long, and how f
             if p['mat'](P[o], N[o], p['s']).fw.max() <= 0: bare = np.minimum(bare, q)
     return fl, fw, bare
 def coat(n, f, folder, tex, scale, dens=1.0, seed=3):
+    if n not in WHO: n = n.replace('_hi', '')
     if n not in WHO: return None
     v = np.fromfile(f'{folder}/{f}.v', np.float32).reshape(-1, 6); r = np.fromfile(f'{folder}/{f}.r', np.float32).reshape(-1, 3); uv = np.fromfile(f'{folder}/{f}.uv', np.float32).reshape(-1, 2); i = np.fromfile(f'{folder}/{f}.i', np.uint32).astype(np.int64).reshape(-1, 3); rs = np.random.RandomState(seed)
     A, R = v[i, :3], r[i]; ar = np.linalg.norm(np.cross(R[:, 1] - R[:, 0], R[:, 2] - R[:, 0]), axis=1) / 2; k = int(ar.sum() * 46000 * dens); t = rs.choice(len(i), k, p=ar / ar.sum()); a, b = rs.rand(k), rs.rand(k); q = a + b > 1; a[q], b[q] = 1 - a[q], 1 - b[q]; w = np.stack([1 - a - b, a, b], 1).astype(np.float32)[:, :, None]

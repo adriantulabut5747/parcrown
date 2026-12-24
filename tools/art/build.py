@@ -31,6 +31,9 @@ def dilate(im, mask, n=8):
 def make(u, quick=False):
     import fast_simplification, xatlas
     t0 = time.time(); os.makedirs(OUT, exist_ok=True); T = u.tex // (2 if quick else 1)
+    if os.environ.get('HI') and not u.name.endswith('_hi'):  # a finer copy, only for the card paintings
+        u.name += '_hi'; u.tris *= 4; T = 2048
+        for g in u.groups.values(): g['vox'] *= 0.62
     raw = {}
     for g in u.groups:
         v, f = u.mesh(g, u.groups[g]['vox'] * (1.35 if quick else 1)); a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]

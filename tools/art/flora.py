@@ -19,6 +19,20 @@ def leaf(L, w, fold=0.25, droop=0.25, seg=4):  # one leaf along +z, folded at th
     v, c = [], []
     for i in range(seg + 1): t = i / seg; ww = w * np.sin(np.pi * min(1, t * 0.94 + 0.06)) ** 0.75 * (1 - 0.35 * t); y = -droop * L * t * t; v += [(-ww, y + fold * ww, t * L), (0, y, t * L), (ww, y + fold * ww, t * L)]; c += [0.82, 1.12, 0.92]
     f = [q for i in range(seg) for q in ((i * 3, i * 3 + 1, i * 3 + 4, i * 3 + 3), (i * 3 + 1, i * 3 + 2, i * 3 + 5, i * 3 + 4))]; return np.array(v, np.float32), np.array(f, np.int32), np.array(c, np.float32)
+def fallen(kind, seed):  # a dry leaf with a real outline, veins and a curl: 0 beech, 1 oak, 2 maple
+    r = np.random.RandomState(seed); n, m = 46, 23; t, q = np.meshgrid(np.linspace(0, 1, n), np.linspace(-1, 1, m), indexing='ij'); a = np.abs(q)
+    if kind == 2:
+        th = q * 2.72; k = np.abs(np.cos(th * 1.32)); R = 0.17 * (0.36 + 0.64 * k ** 1.5) * (1 - 0.32 * a ** 2) * (1 + 0.075 * np.abs(((th * 5.5) % 2) - 1)); x = np.sin(th) * R * t; z = np.cos(th) * R * t; vein = np.exp(-((np.abs(np.sin(th * 1.32)) * R * t) / 0.0035) ** 2); vein = np.maximum(vein, 0.6 * (np.abs(((t * 9 - np.abs(np.sin(th * 1.32)) * 4) % 1) - 0.5) < 0.07)); e = t
+    else:
+        w = 0.062 * np.sin(np.pi * t ** 0.82) ** 0.7 * (1 + 0.10 * ((t * 13) % 1)) if kind == 0 else 0.07 * np.sin(np.pi * t ** 1.25) ** 0.6 * (0.62 + 0.42 * np.abs(np.sin(t * np.pi * 4.4 + 0.3)) ** 0.8)
+        x = q * w; z = (t - 0.4) * (0.2 if kind == 0 else 0.25) + a * w * 0.35; vein = np.maximum(np.exp(-(x / 0.0028) ** 2), 0.75 * (np.abs(((t * (8 if kind == 0 else 4.4) - a * 0.8) % 1) - 0.5) < 0.08) * (a < 0.93)); e = a
+    c1, c2, ph = r.uniform(-3.2, 3.2), r.uniform(1.0, 5.5) * (1 if r.rand() < 0.7 else -1), r.uniform(0, 6)
+    y = c2 * x * x * 1.6 + c1 * z * z * 0.7 + 0.010 * np.sin(z * 38 + ph) * e ** 2 + 0.007 * np.sin(x * 60 + z * 25 + ph * 2) * e - 0.0025 * vein
+    P = np.stack([x, y, z], -1).reshape(-1, 3).astype(np.float32); g = noise(P + seed, 26, 3).reshape(t.shape); g2 = noise(P + seed, 70, 5).reshape(t.shape); b = 1.0 + 0.22 * g + 0.10 * g2 + 0.38 * vein - 0.42 * np.clip((e - 0.72 + 0.25 * g) / 0.28, 0, 1) - 0.5 * (g2 > 0.42)
+    c = np.stack([b, b * (1 - 0.10 * e), b * (1 - 0.25 * e)], -1).reshape(-1, 3).clip(0.18, 1.7); i = np.arange(n * m).reshape(n, m); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
+    if kind == 2: pass
+    u = np.linspace(0, 1, 7); z0 = float(z[0].mean()); st = np.stack([np.stack([0 * u + s, 0.01 * np.sin(u * 3) + 0 * u, z0 + 0.012 - u * 0.07], 1) for s in (-0.0022, 0.0022)], 1).reshape(-1, 3); j = np.arange(6)[:, None] * 2; fs = j + np.array([[0, 1, 3, 2]]) + len(P)
+    return np.concatenate([P, st]).astype(np.float32), np.concatenate([f, fs]).astype(np.int32), np.concatenate([c, np.full((14, 3), 0.7)]).astype(np.float32)
 def many(parts):  # join (v, f, c) pieces
     V_, F_, C_, o = [], [], [], 0
     for v, f, c in parts: V_.append(v); F_.append(f + o); C_.append(c); o += len(v)

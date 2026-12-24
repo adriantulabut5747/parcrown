@@ -232,7 +232,10 @@ def croc():
         u.both(cone((0.17, 0.28, z), (0.33, 0.2, zz - 0.01), 0.1, 0.07), p + 'UpL', sc, k=0.05); u.both(cone((0.33, 0.2, zz - 0.01), (0.34, 0.07, z + 0.02), 0.066, 0.05), p + 'LoL', fine, k=0.02); u.both(ell((0.35, 0.035, z + 0.05), (0.07, 0.035, 0.085)), p + 'FtL', fine, k=0.02)
         for i in range(4): u.both(cone((0.305 + i * 0.032, 0.035, z + 0.11), (0.3 + i * 0.038, 0.016, z + 0.155), 0.018, 0.004), p + 'FtL', bony('#2e2a20', '#12100b'), k=0.006)
     # An old harness in the side's colour with a broken chain.
-    u.add(band3((0, 0.31, 0.17), (0.262, 0.2), 0.04, 0.014), 'chest', teamcloth(0.95, weave=0, fold=0.005), k=0.004); u.add(band3((0, 0.31, 0.17), (0.268, 0.206), 0.008, 0.014), 'chest', leather('#2f1d10'), k=0.002); u.group('gear', vox=0.0095); u.add(tor((0, 0.53, 0.17), 0.042, 0.0125, (1, 0, 0.2)), 'chest', iron(0.35), g='gear', k=0.002); u.add(tor((0.012, 0.575, 0.12), 0.036, 0.0115, (0.3, 0.6, 1)), 'chest', iron(0.35), g='gear', k=0); return u
+    u.add(band3((0, 0.31, 0.17), (0.262, 0.2), 0.04, 0.014), 'chest', teamcloth(0.95, weave=0, fold=0.005), k=0.004); u.add(band3((0, 0.31, 0.17), (0.268, 0.206), 0.008, 0.014), 'chest', leather('#2f1d10'), k=0.002); u.group('gear', vox=0.0105); ir = iron(0.4)
+    u.add(tor((0, 0.515, 0.17), 0.036, 0.015, (0, 0, 1)), 'chest', ir, g='gear', k=0.002); u.add(tor((0.034, 0.553, 0.17), 0.05, 0.0155, (0.55, 1, 0)), 'chest', ir, g='gear', k=0)  # a staple on the strap and the ring that hangs from it
+    for q, d in (((0.105, 0.524, 0.172), (0.25, 0.2, 1)), ((0.166, 0.483, 0.166), (0.75, 1, 0.1)), ((0.216, 0.425, 0.172), (0.3, 0.1, 1)), ((0.248, 0.353, 0.166), (1, 0.45, 0.1))): u.add(tor(q, 0.034, 0.0135, d), 'chest', ir, g='gear', k=0)
+    return u
 def band3(c, r, h, t):  # a strap round a body that runs along z
     c = V(*c); return Shape(lambda P: np.maximum(np.abs((np.hypot((P[:, 0] - c[0]) / r[0], (P[:, 1] - c[1]) / r[1]) - 1) * min(r)) - t, np.abs(P[:, 2] - c[2]) - h), c - V(r[0] + t * 2, r[1] + t * 2, h), c + V(r[0] + t * 2, r[1] + t * 2, h))
 
