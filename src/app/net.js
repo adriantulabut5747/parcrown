@@ -1,6 +1,7 @@
 // Playing a friend. Both phones run the same battle and only send each other the cards they play, a few steps ahead of time, so both always
 // see the same fight and the same end. Messages go through a Supabase Realtime channel named parcrown-<code>; nothing is stored anywhere.
-import { hash } from '../sim.js'; import { save } from './save.js';
+import { hash } from '../sim.js'; import { save } from './save.js'; import { CARDS } from '../cards.js';
+const fair = (p) => Array.isArray(p?.deck) && p.deck.length === 8 && new Set(p.deck).size === 8 && p.deck.every((c) => CARDS[c]);
 const URL0 = 'wss://cvdyhnrdmsvydfilberz.supabase.co/realtime/v1/websocket', KEY = 'sb_publishable_S2GsBaezeATRw3AAZCmkvA_UPNByZZN'; // the public key, made to be seen
 export const TURN = 4, AHEAD = 2, GONE = 60; const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', MEMO = 'parcrown-room'; const VER = 1;
 const rnd = (n) => { const a = new Uint32Array(1); (globalThis.crypto || {}).getRandomValues?.(a); return (a[0] || Math.random() * 4e9) % n | 0; }, word = (n) => Array.from({ length: n }, () => LETTERS[rnd(LETTERS.length)]).join('');
@@ -34,8 +35,8 @@ export class Room {
   begin(g) { if (this.m?.key === g.key) return; this.deal1 = g; this.peer = this.host ? g.b : g.a; this.phase = 'play'; this.m = new Match(this, g); this.memo(); this.L.send('go', g); this.onstart?.(this); }
   memo(off) { try { if (off) localStorage.removeItem(MEMO); else localStorage.setItem(MEMO, JSON.stringify({ code: this.code, host: this.host, id: this.id, g: this.deal1, at: Date.now() })); } catch { /* private */ } }
   got(e, p) {
-    if (e === 'hi') { if (p.id === this.id) return; if (!this.host) return; if (p.v !== VER) { this.L.send('no', { to: p.id, why: 'One of you has an older version. Reload the page on both phones.' }); return; } if (this.phase === 'wait') { this.peer = p; this.deal(); } else if (p.id === this.peer?.id && this.deal1) this.L.send('go', this.deal1); else this.L.send('no', { to: p.id, why: 'That room is full' }); }
-    else if (e === 'go') { if (!this.host && p.b?.id === this.id && this.m?.key !== p.key) this.begin(p); }
+    if (e === 'hi') { if (p.id === this.id) return; if (!this.host) return; if (p.v !== VER || !fair(p)) { this.L.send('no', { to: p.id, why: 'One of you has an older version. Reload the page on both phones.' }); return; } if (this.phase === 'wait') { this.peer = p; this.deal(); } else if (p.id === this.peer?.id && this.deal1) this.L.send('go', this.deal1); else this.L.send('no', { to: p.id, why: 'That room is full' }); }
+    else if (e === 'go') { if (!this.host && p.b?.id === this.id && this.m?.key !== p.key && fair(p.a)) this.begin(p); }
     else if (e === 'no') { if (p.to === this.id) this.onstate?.(p.why, true); }
     else if (e === 'again') { this.theyAgain = true; this.onagain?.(); this.tryAgain(); } else if (e === 'bye') { this.theyLeft = true; this.onbye?.(); }
     else this.m?.got(e, p);

@@ -1,7 +1,7 @@
 // A second player for trying friend rooms for real, over the real line: node tools/liveplayer.mjs CODE [drop@sec:len] [quit@sec] · without a code it hosts and prints one
 import { Room } from '../src/app/net.js'; import { createBattle, step, hash } from '../src/sim.js'; import { Bot } from '../src/bot.js'; import { TPS } from '../src/cards.js';
 const args = process.argv.slice(2), code = args.find((a) => /^[A-Z]{4}$/.test(a)) || '', ev = args.filter((a) => a.includes('@')).map((a) => { const [n, r] = a.split('@'), [t, l] = r.split(':'); return { n, t: +t, l: +(l || 0) }; });
-const deck = (args.find((a) => a.includes(',')) || 'goat,monkeys,swiftlets,croc,fangirls,shield,boulder,storm').split(',');
+const deck = (args.find((a) => a.includes(',')) || 'goat,monkeys,swifts,croc,fans,shields,boulder,storm').split(',');
 const R = new Room(code, !code, { deck, name: 'Mika', arenas: ['rootwater', 'larchfall', 'lanternrow'] }); let live = false, S, d, bot, acc = 0, lt, t0, end, last = -1; const say = (...a) => console.log(new Date().toISOString().slice(14, 23), ...a);
 if (!code) say('ROOM', R.code); R.onstate = (s, bad) => { say('state', s, bad ? 'bad' : ''); if (bad) process.exit(); }; R.onbye = () => { say('they left the room'); };
 R.onstart = () => { const b = R.battle(); say('start', b.arena, 'seed', b.seed, 'me', b.me, 'foe', b.foe.name, b.decks[1 - b.me].join(',')); S = createBattle({ seed: b.seed, decks: b.decks, levels: b.levels, king: b.king }); d = b.driver; d.B = { finish: (e) => { end ||= e; } }; bot = new Bot(2, b.me, 77); acc = 0; end = null; live = false; d.start().then(() => { live = true; t0 = lt = Date.now(); say('both ready'); }); };
