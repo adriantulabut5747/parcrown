@@ -37,6 +37,7 @@ Card paintings: `TEX=1 node tools/art/posed.mjs names`, `sh tools/art/cardsall.s
 
 ## More things learned (Dec 24)
 - `HI=1` in front of a build makes `NAME_hi`, four times finer, used only by the card paintings (`posed.mjs` picks it up by itself, `pack.py` skips it). After changing a model rebuild both.
+- `posed.mjs` keeps each model's texture once made: after changing a model paint its card with `TEX=1` in front.
 - `build.py` drops triangles nobody can see; people keep the ones round the neck, or the chin shows a gap from a low camera. Shields are moved clear of the fist in `anim.js` (Actor).
 - An arena picture is stitched from passes: whole, `TOP=0.70` (the top edge) and `PATCH=x0,x1,y0,y1` (any window, parts of the picture from the bottom left). `compose.py` blends them by the `patch` key in `NAME_grade.json`. One `arena.py` needs about 8 GB: never two at once, never beside `HI` builds.
 - `sh tools/places.sh` cuts the arena pictures for the home page out of the real battle view. Run it after an arena changes.
@@ -45,6 +46,6 @@ Card paintings: `TEX=1 node tools/art/posed.mjs names`, `sh tools/art/cardsall.s
 - Trial pages keep files by fingerprint; a page that was open during a push asks for files that are gone and reloads itself once (`again` in `main.js`).
 
 ## State
-See git log for the newest. Done: rules, 24 cards with models, moves, skills, sounds and paintings; three arenas; all screens; first lesson; bots; online; music; win, loss and draw.
-Left (Dec 24, 02:50 UTC): group paintings with the newest models (key, keyw, win, loss, vsblue, vsred), rating rounds, final report.
-Not testable here: a real phone, WebGL in a real browser, hearing the sound.
+Finished for a first night (Dec 24, 2:10 PM Manila). Done: rules, 24 cards with models, moves, skills, sounds and paintings; three arenas; all screens; first lesson; bots; online; music; win, loss and draw. Scores and what holds each part back are in RATING.md.
+What to do next, in order: play it on a real phone and fix what that shows (speed, sound, touch); listen to every sound and the music; balance from matches between people; hair and feathers with more relief on the match models (Fox, Hounds, Monkeys, Swiftlets); fuller smoke and dust.
+Not testable where it was built: a real phone, WebGL in a real browser (only a headless renderer with the same code), hearing the sound.

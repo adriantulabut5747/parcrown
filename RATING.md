@@ -6,7 +6,7 @@ Dec 24, 2026. Scored from stills of the real battle and the live pages, 1 to 10,
 
 | Part | Score | What keeps it from more |
 |---|---|---|
-| Card paintings | 9 | see the table below |
+| Card paintings | 8.5 to 9 | see the table below |
 | Troops in the match, model and texture | 8.5 | fur and feathers are painted on, so they look smoother than on the cards |
 | Movement | 8.5 | every unit has its own idle, walk, attack, hit, skill, landing and death; Fox and Croc move the least from the match's height |
 | Towers and Henry | 9 | cracks in stages, falls into its own stones and timber |
@@ -54,4 +54,4 @@ Painting, then the model in the match.
 | Boulder | 9 | 9 | |
 | Net | 8.5 | 8.5 | the bird is a bit lost behind the rope |
 | Storm Strike | 9 | 9 | |
-| Shark | 8.5 | 9 | the painting still shows it without its stripes |
+| Shark | 8.5 | 9 | skin a little too smooth, small eye |
