@@ -15,6 +15,11 @@ def make(sun, sky, d):
     f = ss(G['hz'][0], G['hz'][1], Z)[..., None] * G['hz'][2]; f = np.maximum(f, ss(-23.5, -32.6, Z)[..., None]); f = np.where(((np.abs(X) + np.abs(Y) + np.abs(Z)) < 1e-6)[..., None], 1.0, f); tot = tot * (1 - f) + np.float32(G['haze']) * f
     # The board is the stage: what lies around it is a little darker and quieter.
     out = np.maximum(ss(9.2, 12.5, np.abs(X)), np.maximum(ss(15.6, 19.5, Z), ss(15.8, 19, -Z)))[..., None]; l = (tot @ [0.2126, 0.7152, 0.0722])[..., None]; tot = tot * (1 - 0.30 * out) ; tot = tot + (l * (1 - 0.30 * out) - tot) * 0.18 * out
+    tot = tot * np.float32(G.get('tint', (1, 1, 1)))
+    if G.get('quiet'):  # a busy floor hides the troops: pull its light and dark patches towards one tone (point by point, so cut-out pieces still match)
+        g = (ss(9.6, 9.0, np.abs(X)) * ss(16.2, 15.6, np.abs(Z)) * ss(0.12, 0.03, np.abs(Y)))[..., None]; l = (tot @ [0.2126, 0.7152, 0.0722])[..., None] + 1e-5
+        if 'L0' not in G: G['L0'] = float(np.median(l[g > 0.9])); print('floor', G['L0'])
+        k = (l / G['L0']) ** (-G['quiet']); tot = tot * (1 + (k - 1) * g)
     c = tone.curve(tot, G['ex'], G['sat'], G['con'])
     if (I == 9).any():  # behind the falling water: wet rock, so the game can pour it in strands and not as a curtain
         lb, n = label(I == 9); big = np.argmax(np.bincount(lb.ravel())[1:]) + 1; full = mx((I == 9), 5); m9 = mx(lb == big, 5); k = (~full).astype(np.float32); near = gf(c * k[..., None], (7, 22, 0)) / (gf(k, (7, 22))[..., None] + 1e-3); rs = np.random.RandomState(4); nz = lambda sy, sx: (lambda q: q / q.std())(gf(rs.normal(size=(H, W)).astype(np.float32), (sy, sx)))
@@ -31,17 +36,18 @@ def enc(c, h, r, w, q, black=None):
     Image.fromarray(c8).save(f'{OUT}/{NAME}_c{q}.webp', quality=90, method=6); Image.fromarray(h8).save(f'{OUT}/{NAME}_h{q}.webp', lossless=True, method=6); Image.fromarray(m).save(f'{OUT}/{NAME}_m{q}.webp', quality=86, method=6)
 os.makedirs(OUT, exist_ok=True); sun, sky = tone.rgb(f'{SRC}/{NAME}_sun0.exr'), tone.rgb(f'{SRC}/{NAME}_sky0.exr'); H, W = sky.shape[:2]; base = make(sun, sky, data(0)); enc(*base, 0); meta = dict(w=W, h=H, boxes=BX, states=1)
 # Each broken tower on its own, cut out with its shadow. The kings' pieces overlap their neighbours', so they are kept in the empty middle of the picture.
-free = (max(b[3] for b in BX[:3]) + min(b[2] for b in BX[3:])) / 2; FROM = [[b[0], b[2]] for b in BX]; hk = max(b[3] - b[2] for b in (BX[0], BX[3])); FROM[0] = [0.02, free - hk / 2]; FROM[3] = [0.98 - (BX[3][1] - BX[3][0]), free - hk / 2]; meta['from'] = FROM
+free = (max(b[3] for b in BX[:3]) + min(b[2] for b in BX[3:])) / 2; FROM = [[b[0], b[2]] for b in BX]; hk = max(b[3] - b[2] for b in (BX[0], BX[3])); FROM[0] = [0.02, free - hk / 2]; FROM[3] = [0.98 - (BX[3][1] - BX[3][0]), free - hk / 2]; meta['from'] = FROM; H2 = H
+if hk > min(b[2] for b in BX[3:]) - max(b[3] for b in BX[:3]) - 0.002: FROM[0][1] = FROM[3][1] = 1.0; H2 = H + 2 * math.ceil(hk * H / 2 + 1)  # no room there: a taller picture with the kings' pieces on top
 D0 = data(0); TX = [0, -5.5, 5.5, 0, 5.5, -5.5]; full = lambda d: [zoom(a, (H / a.shape[0], W / a.shape[1]), order=0)[:H, :W] if a.shape != (H, W) else a for a in d]; D0 = full(D0)
 for q in (1, 2):
     if not all(os.path.exists(f'{SRC}/{NAME}_{p}{q}_{i}.exr') for p in ('sun', 'sky') for i in range(6)): break
-    M = np.zeros((H, W), bool); DQ = full(data(q)); O = [np.zeros((H, W, 3), np.float32)] + [np.zeros((H, W), np.float32) for _ in range(3)]
+    M = np.zeros((H2, W), bool); DQ = full(data(q)); O = [np.zeros((H2, W, 3), np.float32)] + [np.zeros((H2, W), np.float32) for _ in range(3)]
     for i, b in enumerate(BX):
         a, e = tone.rgb(f'{SRC}/{NAME}_sun{q}_{i}.exr'), tone.rgb(f'{SRC}/{NAME}_sky{q}_{i}.exr'); h, w = a.shape[:2]; x = round(b[0] * W); y = H - round(b[3] * H); h = min(h, H - y); w = min(w, W - x); a, e = a[:h, :w], e[:h, :w]; bs, bk = sun[y:y + h, x:x + w], sky[y:y + h, x:x + w]
         df = np.abs(gf(a + e, (2, 2, 0)) - gf(bs + bk, (2, 2, 0))).max(-1) / (gf(bs + bk, (2, 2, 0)).max(-1) + 0.05); al = gf(mx((df > 0.10).astype(np.float32), 9), 3); yy, xx = np.mgrid[0:h, 0:w]; ed = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)); al = np.clip(al * 1.3, 0, 1) * np.clip(ed / 10, 0, 1); al = al[..., None]
         m = 24; Y0, Y1, X0, X1 = max(0, y - m), min(H, y + h + m), max(0, x - m), min(W, x + w + m); c = np.s_[Y0:Y1, X0:X1]; S, K = sun[c].copy(), sky[c].copy(); k = np.s_[y - Y0:y - Y0 + h, x - X0:x - X0 + w]; S[k] += (a - S[k]) * al; K[k] += (e - K[k]) * al
         own = lambda d: (np.abs(d[0][c] - TX[i]) < (3.15 if i in (0, 3) else 2.35)) & (np.abs(np.abs(d[2][c]) - (13 if i in (0, 3) else 9.5)) < 4.2); mine = own(D0) | own(DQ); d = [np.where(mine, u[c], v[c]) for u, v in zip(DQ, D0)]
-        fx, fy = round(FROM[i][0] * W), H - round(FROM[i][1] * H) - (round(b[3] * H) - round(b[2] * H)); hh = round(b[3] * H) - round(b[2] * H); ww = min(w, W - fx); r = make(S, K, d)
+        fx, fy = round(FROM[i][0] * W), H2 - round(FROM[i][1] * H) - (round(b[3] * H) - round(b[2] * H)); hh = round(b[3] * H) - round(b[2] * H); ww = min(w, W - fx); r = make(S, K, d)
         for o, v in zip(O, r): o[fy:fy + min(h, hh), fx:fx + ww] = v[k][:hh, :ww]
         M[fy:fy + min(h, hh), fx:fx + ww] = True
     enc(*O, q, M); meta['states'] = q + 1

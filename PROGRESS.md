@@ -2,23 +2,26 @@
 Brief: g10's message of Dec 24, 6:25 AM Manila (the project chat). No questions while they sleep; pick, note, go on. Every push must load and play.
 
 ## How it is built
-- `src/` game code, bundled by `node build.mjs` into `assets/`; `index.html` at the root is what Pages serves.
+- `src/` game code, bundled by `node build.mjs` into `assets/`; `index.html` at the root is what Pages serves. `node build.mjs --dev` makes a trial copy in `dev/`. Commit both.
 - `src/cards.js` numbers and text of the 24 cards. `src/sim.js` the battle, deterministic (only + - * / sqrt), 20 ticks a second. `src/bot.js` bots that look ahead by copying the battle.
+- `src/gfx/` the 3D (three.js, WebGL2): model, anim (moves), ground (arena picture + height), view (battle), fx, stage (home and card pages). `src/app/` screens, battle HUD, lesson (`tutor.js`), online (`net.js`), save, sound, `flat.js` (plain 2D view when a phone has no WebGL2).
+- Online: Supabase Realtime broadcast on `parcrown-CODE`, lockstep, both phones run the same battle. Drop, reload, rematch handled. `tools/nettest.mjs` (offline tests), `tools/liveplayer.mjs` (a second player from Node).
 - `tools/simtest.mjs`, `tools/balance.sh` bots against bots: ends, both copies agree, win share per card.
-- `tools/art/` Python: my own signed distance models baked to mesh + textures (`sdf.py`, one file per family), Blender (pip bpy) for arenas and card art. `work/` is scratch, not committed.
-- Tests of the 3D run in Node with the `gl` package (no browser here has WebGL). Taps, screens and online are tested in the cloud browser on the live page, where the 3D is off.
+- `tools/art/` Python: my own signed distance models baked to mesh + textures (`sdf.py`, one file per family), Blender (pip bpy) for arenas and card art. `tools/audio/` writes every sound and the music. `work/` is scratch, not committed.
+- Stills of 3D run in Node (`tools/battle.mjs`, `stagelook.mjs`, `moves.mjs`): no browser here has WebGL. Taps, screens and online are tested in the cloud browser on the live page (`?play&dev`), where the plain view shows.
 
 ## Decisions
 - Field 18 x 32 tiles, river 15 to 17, bridges at x 3.5 and 14.5. Side towers 1800 hp, King Henry 2850. Ink 1 per 2.8 s, double in the last minute, 2 min overtime, triple in its last minute, then the weakest tower decides.
-- Arena is path traced in Blender from the game camera and projected onto real geometry, so it looks rich and costs little on a phone. Units, water, wind, light and debris are live 3D on top.
+- Arena is path traced in Blender from the game camera and laid over a height map, so it looks rich and costs little on a phone. Units, water, wind, light and debris are live 3D on top.
 - Own side blue, other side red. Own side is always at the bottom.
+- Arenas by trophies: Rootwater 0, Larchfall 300, Lantern Row 800. Bots: Cadet, Captain, Marshal. Friend matches: all levels 5.
+- Tilt, camera and light directions must match between `src/gfx/place.js` / LOOKS and `tools/art/scene`.
 
-## Done / next
-See the end of this file.
+## Rendering an arena
+`sh tools/art/bake.sh NAME 32` (all cores, about 15 min; nothing else heavy beside it), `python3 tools/art/compose.py NAME`, `python3 tools/art/boxes.py NAME`. Backdrops for home: `python3 tools/art/arena.py NAME hero 1 64`.
+Card paintings: `TEX=1 node tools/art/posed.mjs names`, `sh tools/art/cardsall.sh "a;b" 36 1`, `python3 tools/pack.py cards|big`.
 
-### Done
-- Rules, 24 cards, bots (tests pass), all unit models with moves (`tools/moves.mjs` draws a sheet), towers in three states, live battle view (`src/gfx/view.js`, stills with `tools/battle.mjs`).
-- Card pictures: `tools/art/posed.mjs` poses the figures, `tools/art/cards.py` paints them in Blender.
-### Next
-- Compose the first arena at full size (`tools/art/bake.sh`, then `compose.py`), HUD and screens, sound, online, arenas 2 and 3, then rate and fix.
-- The arena render needs about 10 GB of memory. Never run it together with another render.
+## State
+See git log for the newest. Done: rules, 24 cards with models, moves, skills, sounds and paintings; arenas 1 and 2; all screens; first lesson; bots; online; music.
+Left (Dec 24, 02:00 UTC): arena 3 pictures, win and loss paintings, home backdrops per arena, rating rounds, final report.
+Not testable here: a real phone, WebGL in a real browser, hearing the sound.
