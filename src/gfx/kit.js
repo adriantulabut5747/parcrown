@@ -1,9 +1,9 @@
 // Everything a battle needs to be drawn, loaded in the order it is needed. `io` hides where files come from.
 import * as THREE from 'three'; import { parseModel, packTextures } from './model.js';
 export function env(r, [top, mid, low], sunDir = [-0.62, 0.72, 0.30]) { // a small sky for metal and wet things to reflect
-  const W = 64, H = 32, d = new Float32Array(W * H * 4), l = Math.hypot(...sunDir), s = sunDir.map((q) => q / l);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const th = (y + 0.5) / H * Math.PI, a = ((x + 0.5) / W - 0.5) * 2 * Math.PI, v = Math.cos(th), sx = Math.sin(th) * Math.cos(a), sz = Math.sin(th) * Math.sin(a), i = (y * W + x) * 4, g = Math.max(0, sx * s[0] + v * s[1] + sz * s[2]); for (let c = 0; c < 3; c++) { let q = v > 0 ? mid[c] + (top[c] - mid[c]) * Math.min(1, v * 1.7) : mid[c] * 0.5 + (low[c] - mid[c] * 0.5) * Math.min(1, -v * 3); q += [5, 4.2, 3][c] * mid[c] * Math.pow(g, 14); d[i + c] = q; } d[i + 3] = 1; }
-  const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, THREE.FloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; const p = new THREE.PMREMGenerator(r), o = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); return o;
+  const W = 64, H = 32, d = new Uint16Array(W * H * 4), hf = THREE.DataUtils.toHalfFloat, l = Math.hypot(...sunDir), s = sunDir.map((q) => q / l);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const th = (y + 0.5) / H * Math.PI, a = ((x + 0.5) / W - 0.5) * 2 * Math.PI, v = Math.cos(th), sx = Math.sin(th) * Math.cos(a), sz = Math.sin(th) * Math.sin(a), i = (y * W + x) * 4, g = Math.max(0, sx * s[0] + v * s[1] + sz * s[2]); for (let c = 0; c < 3; c++) { let q = v > 0 ? mid[c] + (top[c] - mid[c]) * Math.min(1, v * 1.7) : mid[c] * 0.5 + (low[c] - mid[c] * 0.5) * Math.min(1, -v * 3); q += [5, 4.2, 3][c] * mid[c] * Math.pow(g, 14); d[i + c] = hf(q); } d[i + 3] = hf(1); }
+  const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; const p = new THREE.PMREMGenerator(r), o = p.fromEquirectangular(t).texture; p.dispose(); t.dispose(); return o;
 }
 export class Kit {
   constructor(io) { this.io = io; this.units = {}; this.wait = {}; this.arenas = {}; this.env = env; }

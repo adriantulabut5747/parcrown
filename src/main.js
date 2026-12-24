@@ -18,7 +18,10 @@ export const app = {
   tick(now) {
     const dt = Math.min(0.25, (now - this.last) / 1000 || 0.016); this.last = now; try { if (this.battle) this.battle.frame(dt); else if (this.mode === 'stage' && this.stage && !this.flat) this.stage.frame(Math.min(dt, 0.05)); this.fails = 0; } catch (e) { if (!this.err) { this.err = e; console.error(e); } if (++this.fails > 90 && !this.flat) plain(e.message); }
     // A phone that cannot keep up gets a smaller picture, and remembers it.
-    if (this.battle?.live && !document.hidden && save.set.quality === 'auto' && dt < 0.2) { this.n++; this.slow += dt; if (this.slow > 2.2) { const ms = this.slow / this.n * 1000; if (ms > 21.5 && this.q < LV.length - 1) { if (++this.bad > 0) { this.q++; save.perf = this.q; write(); this.battle.v.setQuality?.(this.level()); this.fit(); this.bad = -1; } } else this.bad = -1; this.ms = ms; this.n = this.slow = 0; } }
+    if (this.battle?.live && !document.hidden && save.set.quality === 'auto' && dt < 0.2) { this.n++; this.slow += dt; if (this.slow > 2.2) { const ms = this.slow / this.n * 1000; const to = (q) => { this.q = q; save.perf = q; write(); this.battle.v.setQuality?.(this.level()); this.fit(); this.bad = -1; };
+      // Two steps down and still exactly 30 a second: the phone is holding it there (battery saver), so the good picture comes back.
+      if (this.was && this.q >= this.was.q + 2 && Math.abs(ms - 33.3) < 1.6 && ms > this.was.ms * 0.95) { to(this.was.q); this.held = true; }
+      else if (ms > (this.held ? 38 : 21.5) && this.q < LV.length - 1) { if (++this.bad > 0) { this.was ||= { q: this.q, ms }; to(this.q + 1); } } else { this.bad = -1; if (ms < 20) this.was = null; } this.ms = ms; this.n = this.slow = 0; } }
     requestAnimationFrame((t) => this.tick(t));
   }, bad: -1,
   goto(name, ...a) { return S.then((s) => s[name](this, ...a)); },
