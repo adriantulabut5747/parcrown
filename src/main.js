@@ -6,7 +6,7 @@ export const app = {
   canvas: $('#gl'), home: $('#back'), root: $('#app'), mode: '', G: null, r: null, kit: null, stage: null, flat: Q.has('flat') || !!sessionStorage.getItem('parcrown-plain'), battle: null, q: save.perf ?? 1, slow: 0, n: 0, last: 0,
   dpr() { const s = save.set.quality; return Math.min(devicePixelRatio || 1, s === 'high' ? 2 : s === 'low' ? 1 : LV[this.q][0]); },
   level() { const s = save.set.quality; return s === 'high' ? 2 : s === 'low' ? 0 : LV[this.q][1]; },
-  async gfx() { if (this.G || this.flat) return !this.flat; return this.gp || (this.gp = (async () => { try { const G = await import('./gfx/index.js'); this.r = G.makeRenderer(this.canvas, (m) => plain(m)); if (!this.r) throw new Error('no WebGL2'); this.kit = new G.Kit(io); await this.kit.common(); this.stage = new G.Stage(this.r, this.kit); this.G = G; this.fit(); return true; } catch (e) { console.warn('plain view:', e.message); this.flat = true; this.canvas.remove(); this.canvas = h('canvas', { id: 'gl' }); this.home.append(this.canvas); return false; } })()); },
+  async gfx() { if (this.G || this.flat) return !this.flat; return this.gp || (this.gp = (async () => { try { const G = await import('./gfx/index.js').catch(again); this.r = G.makeRenderer(this.canvas, (m) => plain(m)); if (!this.r) throw new Error('no WebGL2'); this.kit = new G.Kit(io); await this.kit.common(); this.stage = new G.Stage(this.r, this.kit); this.G = G; this.fit(); return true; } catch (e) { console.warn('plain view:', e.message); this.flat = true; this.canvas.remove(); this.canvas = h('canvas', { id: 'gl' }); this.home.append(this.canvas); return false; } })()); },
   // Puts the drawing surface inside el (or back behind everything) and sizes it.
   put(el) { const p = el || this.home; if (this.canvas.parentNode !== p) p.prepend(this.canvas); this.where = p; this.fit(); },
   fit() { if (this.battle) { this.size(innerWidth, innerHeight); this.battle.resize(); return; } const b = (this.where || this.home).getBoundingClientRect(); if (this.stage && b.width) this.stage.size(b.width, b.height, Math.min(2, Math.max(this.dpr(), this.where !== this.home ? 1.6 : 1))); },
@@ -26,14 +26,16 @@ export const app = {
 // Starts again with the plain drawing (for this visit only). A match that was on goes on after the reload.
 function plain(m) { console.warn('graphics:', m); if (app.flat) return; app.flat = true; sessionStorage.setItem('parcrown-plain', String(m || 1).slice(0, 300)); write(); location.reload(); }
 addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (app.flat) return; write(); const go = () => { if (!document.hidden) location.reload(); }; document.hidden ? document.addEventListener('visibilitychange', go, { once: true }) : setTimeout(go, 200); }, true);
-const S = import('./app/screens.js');
+// A new version can go live while an old page is still opening: then its parts are gone, and one reload gets the new ones.
+function again(e) { if (sessionStorage.getItem('parcrown-again')) throw e; sessionStorage.setItem('parcrown-again', '1'); location.reload(); return new Promise(() => {}); }
+const S = import('./app/screens.js').catch(again);
 export const phone = () => Q.has('play') || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 900);
 const TIPS = ['Lighting the torches', 'Waking King Henry', 'Feeding the hounds', 'Filling the river', 'Counting the crowns', 'Sharpening the spears'];
 async function boot() {
   const B = $('#boot'), bar = $('.load i', B), say = $('.say', B); let tip = 0; const tm = setInterval(() => { say.textContent = TIPS[++tip % TIPS.length]; }, 1500); const set = (k) => { bar.style.transform = `translateX(${(k - 1) * 100}%)`; }; let want = 0.04, at = 0; const run = setInterval(() => { at += (want - at) * 0.22; set(at); }, 50);
   const s = await S; const pics = s.FIRST.filter(has); let n = 0; const step = () => { n++; want = Math.max(want, 0.06 + 0.5 * n / (pics.length + 1)); }; await Promise.all([...pics.map((p) => picture(p).then(step)), document.fonts?.ready]); want = 0.6; const ok = await app.gfx(); want = 0.78;
   if (ok) going.on = () => { want = Math.min(0.98, want + 0.03); }; const first = !save.taught; if (first) await app.need('rootwater', s.LESSON); else await s.ready(app); going.on = null; want = 1; await wait(260); clearInterval(run); clearInterval(tm); set(1);
-  requestAnimationFrame((t) => { app.last = t; app.tick(t); }); say.textContent = 'Tap to begin'; B.classList.add('go'); await new Promise((r) => { B.addEventListener('pointerup', () => { unlock(); r(); }, { once: true }); if (Q.has('auto')) setTimeout(r, 300); }); sfx('begin'); buzz(20); full(); B.classList.add('out'); setTimeout(() => B.remove(), 700);
+  requestAnimationFrame((t) => { app.last = t; app.tick(t); }); sessionStorage.removeItem('parcrown-again'); say.textContent = 'Tap to begin'; B.classList.add('go'); await new Promise((r) => { B.addEventListener('pointerup', () => { unlock(); r(); }, { once: true }); if (Q.has('auto')) setTimeout(r, 300); }); sfx('begin'); buzz(20); full(); B.classList.add('out'); setTimeout(() => B.remove(), 700);
   if (first) s.lesson(app); else { await s.resume(app) || s.home(app); const code = Q.get('room'); if (code) s.friend(app, code); }
 }
 const full = () => { if (Q.has('play') || matchMedia('(display-mode: standalone)').matches) return; const e = document.documentElement; (e.requestFullscreen || e.webkitRequestFullscreen)?.call(e, { navigationUI: 'hide' })?.catch?.(() => {}); };
