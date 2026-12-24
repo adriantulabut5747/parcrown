@@ -33,4 +33,4 @@ hot = np.clip(c - .82, 0, 1) * a; c = c + gf(hot, (14 * k, 14 * k, 0)) * 1.1 + g
 if N == 'lanternrow':  # snow in the air, near flakes soft and large
     for n, z in ((520, .9), (150, 1.8), (26, 5.0)): m = np.zeros((H, W), np.float32); m[r.integers(0, H, n), r.integers(0, W, n)] = .5 + r.random(n) * .5; m = gf(m, z * k); m /= m.max(); c = c + (1 - c) * (m * (.75 if z < 4 else .30))[..., None]
 im = Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype('u1')); im.save(O, quality=82, method=6) if O.endswith('webp') else im.save(O); print(O, im.size, os.path.getsize(O) // 1024, 'KB')
-if O.endswith('webp'): b = im.crop((0, int(H * .10), W, int(H * .10) + int(W * .78))).resize((640, 500), Image.LANCZOS); b.save(f'assets/ui/place_{N}.webp', quality=84, method=6)
+if O.endswith('webp') and 0: b = im.crop((0, int(H * .10), W, int(H * .10) + int(W * .78))).resize((640, 500), Image.LANCZOS); b.save(f'assets/ui/place_{N}.webp', quality=84, method=6)

@@ -19,14 +19,14 @@ def split(I, z, m):  # how much of each pixel is sky (from the averaged mist, si
     return np.maximum(I - Is * k[..., None], 0), Is, mo, k
 class P:
     def __init__(s, I, z, foc): s.I, s.z, s.f = I, z, foc
-    def spr(s, cell, x, y, size, rot=0, col=(1, 1, 1), a=1, add=0, blur=0, d=None, asp=1, h=1, shade=1, end=0, thin=1):  # x, y as parts of the picture; size in px at full height; d is depth, nearer things hide it
+    def spr(s, cell, x, y, size, rot=0, col=(1, 1, 1), a=1, add=0, blur=0, d=None, asp=1, h=1, shade=1, end=0, thin=1, soft=.14):  # x, y as parts of the picture; size in px at full height; d is depth, nearer things hide it
         n = int(size * 1.5 * max(1, asp, h)) + int(blur * 4) + 4; cx, cy = x * W, y * H; x0, x1, y0, y1 = max(0, int(cx - n)), min(W, int(cx + n)), max(0, int(cy - n)), min(H, int(cy + n))
         if x1 <= x0 or y1 <= y0: return
         Y, X = yy[y0:y1, x0:x1] - cy, xx[y0:y1, x0:x1] - cx; c, q = math.cos(rot), math.sin(rot); u = (X * c + Y * q) / (size * asp); v = (-X * q + Y * c) / (size * h); r, k = divmod(cell, 8); px, py = (u + .5) * C, (v + .5) * C * h; ok = (u > -.49) & (u < .49) & (v > -.49) & (v < .49); L = MC(A[..., 0], [r * C + py, k * C + px], order=1, mode='nearest') * ok; al = MC(A[..., 3], [r * C + py, k * C + px], order=1, mode='nearest') * ok
         if thin != 1: al = al ** thin
         if end: al = al * ss(0, end, .5 - np.abs(v)) * ss(0, end, .5 - np.abs(u))  # fades out before the edge of its cell
         if blur: al = G(al, blur); L = G(L * 1.0, blur) / np.maximum(G(ok.astype(np.float32), blur), 1e-3)
-        if d is not None: al = al * ss(d - .12, d + .02, s.z[y0:y1, x0:x1])
+        if d is not None: al = al * ss(d + .02 - soft, d + .02, G(np.minimum(s.z[y0:y1, x0:x1], 60), 1.2) if soft > .5 else s.z[y0:y1, x0:x1])
         al = (al * a)[..., None]; cc = np.asarray(col, np.float32) * ((1 - shade) + shade * (L * 1.35))[..., None]; T = s.I[y0:y1, x0:x1]; T *= 1 - al * (1 - add); T += cc * al
 def rnd(c): return np.random.default_rng(sum(map(ord, c)) * 13 + 5)
 def paint(c):
@@ -56,14 +56,22 @@ def paint(c):
         elif k in ('clod', 'chip', 'cogs'):
             for i in range(a[0] if a else 0): q = U(0, 1); an = U(-1.35, 1.35); d = .12 + .5 * U(0, 1) ** .7; near = i < 3; s_ = U(34, 60) if near else 5 + 20 * U(0, 1) ** 2; p.spr(int(r.integers(32, 35)) if U(0, 1) < .6 else 46, .5 + math.sin(an) * d * 1.05, .84 - math.cos(an) * d * .8, s_, U(0, 6.28), lin(a[1]) * U(.8, 1.7), 1, 0, U(2.5, 4) if near else U(0, .8), None if near else foc + U(-.8, .7))
         elif k in ('dustlow', 'smokelow', 'smokehigh'):
-            for i in range(a[0]): lo = k != 'smokehigh'; x = U(-.05, 1.05); s_ = U(130, 260); y = U(.86, 1.04) if lo else U(.0, .16); p.spr(int(r.integers(16, 20)), x, y, s_, U(0, 6.28), lin(a[1]) * 1.05, U(.20, .42) if lo else .4, 0, U(5, 10), foc + U(-1.6, 1.2) if i % 3 else foc - 1.8, U(1.1, 1.7), shade=.55)
+            for i in range(a[0]): lo = k != 'smokehigh'; x = U(-.05, 1.05); s_ = U(130, 260); y = U(.86, 1.04) if lo else U(.0, .16); p.spr(int(r.integers(16, 20)), x, y, s_, U(0, 6.28), lin(a[1]) * 1.05, U(.20, .42) if lo else .4, 0, U(5, 10), foc + U(-1.6, 1.2) if i % 3 else foc - 1.8, U(1.1, 1.7), shade=.55, soft=1.3)
+        elif k == 'breach':  # the river thrown up round what comes out of it: a ragged crown, foam at its foot, rings running off
+            fc, x0, y0, w0 = lin(a[0]), a[1], a[2], a[3]
+            for i in range(170):
+                q = U(0, 6.283); f_ = math.sin(q); x = x0 + math.cos(q) * w0 * U(.80, 1.25); y = y0 + f_ * w0 * .22 - U(0, .02); dd = foc + (.9 if f_ < 0 else -1.2); p.spr(int(r.integers(16, 20)), x, y, U(12, 40), U(0, 6.28), fc * U(.62, 1.05), U(.16, .5), 0, U(.4, 1.2), dd, U(1.0, 1.9), .6, shade=.75, soft=.6)
+            for i in range(74):
+                q = U(0, 6.283); f_ = math.sin(q); bx = x0 + math.cos(q) * w0; by = y0 + f_ * w0 * .20; lean = math.cos(q) * U(.25, .6) + U(-.1, .1); L_ = (.05 + .33 * U(0, 1) ** 2) * (1.1 if f_ < 0 else .72); dd = foc + (.9 if f_ < 0 else -1.2); n_ = int(12 + L_ * 90)
+                for j in range(n_): t = (j + U(0, 1)) / n_; e_ = t ** .8; p.spr(30, bx + lean * L_ * e_ + U(-.006, .006) * (1 + 2 * t), by - L_ * (e_ - .28 * e_ * e_ * abs(lean) * 2), (11 * (1 - t) ** .7 + 2.5) * U(.5, 1.3), lean, fc * U(.8, 1.15), U(.6, .95), 0, .3 + .5 * (1 - t), dd, .75, 1.3 - .5 * t, shade=.55)
+            for i in range(5): RR = w0 * (1.35 + .42 * i); [p.spr(int(r.integers(16, 20)), x0 + math.cos(q) * RR, y0 + .01 * i + math.sin(q) * RR * .22, U(16, 40), 0, fc * .9, U(.10, .30) * (1 - i * .15), 0, 1.6, foc - 1.4 if math.sin(q) > 0 else foc + 1, 2.4, .35, shade=.4) for q in r.uniform(0, 6.283, 60)]
         elif k in ('splash', 'drop2'):
             for i in range(a[0]):
                 if k == 'splash':
                     x, y, w0 = U(.15, .85), U(.74, .86), U(.06, .15)
                     p.spr(int(r.integers(16, 20)), x, y, w0 * 900, U(-.3, .3), lin(a[1]) * .9, .34, 0, 7, foc + U(-.6, .3), 1.3, .55, shade=.4)
                     for _ in range(34): an = r.normal(0, .42); d = U(0, 1) ** .8; h_ = U(.05, .24) * (1 - abs(an) * .4); q = U(0, 1) ** 2; p.spr(30, x + math.sin(an) * w0 * (.5 + d), y - d * h_ * math.cos(an), 3 + 12 * q, an, lin(a[1]) * U(.8, 1.15), U(.5, .95), 0, .25 + .5 * q, foc + U(-.8, .3), .7, shade=.6)
-                else: an = U(-1.2, 1.2); d = .18 + .5 * U(0, 1) ** .8; near = i < 2; s_ = U(16, 24) if near else 4 + 13 * U(0, 1) ** 2; p.spr(47 if near else 30, .5 + math.sin(an) * d, .82 - math.cos(an) * d * .95, s_, an, lin(a[1]) * 1.1, .85, 0, 2.5 if near else .3, foc + U(-1, .6), .8, shade=.7)
+                else: an = U(-1.2, 1.2); d = .18 + .5 * U(0, 1) ** .8; near = False; s_ = U(16, 24) if near else 4 + 13 * U(0, 1) ** 2; p.spr(47 if near else 30, .5 + math.sin(an) * d, .82 - math.cos(an) * d * .95, s_, an, lin(a[1]) * 1.1, .85, 0, 2.5 if near else .3, foc + U(-1, .6), .8, shade=.7)
         elif k == 'fern':
             for sd in (-1, 1):
                 bx = .5 + sd * .56

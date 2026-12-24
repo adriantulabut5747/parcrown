@@ -102,7 +102,8 @@ else:
     for o in bpy.data.objects:  # the game pours the water itself: the picture holds the wet rock behind it
         if o.name.startswith('fall'): o.hide_render = True
     cycles(SPP, True); q = int(sys.argv[5]) if len(sys.argv) > 5 else 0
-    if q == 0 and os.environ.get('TOP'): go(f'{NAME}_{PASS}T.exr', [0] * 6, (0, 1, float(os.environ['TOP']), 1))  # only the far end, laid over the rest by compose.py
+    if q == 0 and os.environ.get('PATCH'): go(f'{NAME}_{PASS}P.exr', [0] * 6, tuple(map(float, os.environ['PATCH'].split(','))))  # one small window (x0,x1,y0,y1 from the bottom left), blended in by compose.py
+    elif q == 0 and os.environ.get('TOP'): go(f'{NAME}_{PASS}T.exr', [0] * 6, (0, 1, float(os.environ['TOP']), 1))  # only the far end, laid over the rest by compose.py
     elif q == 0: go(f'{NAME}_{PASS}0.exr', [0] * 6)
     else:
         import json

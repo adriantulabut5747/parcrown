@@ -65,12 +65,13 @@ def fox():
 def moss():
     u = Unit('moss', tris=2300); u.bone('body', None, 0, 0.3, 0); u.bone('head', 'body', 0, 0.3, 0.27); u.bone('jaw', 'head', 0, 0.22, 0.32); u.bone('cap', 'body', 0, 0.6, -0.04)
     for s, m in (('L', 1), ('R', -1)): u.bone('f' + s, 'body', m * 0.17, 0.2, 0.15); u.bone('b' + s, 'body', m * 0.17, 0.2, -0.15)
-    st = stone(rel=0.014, f=3.0, seed=2); st2 = stone('#7f7869', '#b9b2a0', '#3f3a32', 0.012, 0.8, 4.0, 5); mo = mossm(seed=1)
+    lich = lambda P, N: 0.55 * ss(0.20, 0.42, fbm(P, 5.5, 4, 77)) * ss(-0.5, 0.3, N[:, 1]); li = plain('#a3a274', 0.95); mo = mossm(seed=1)
+    st = blend(stone('#877e6d', '#d2c8b0', '#372f26', 0.022, 1.0, 3.0, 2), li, lich); st2 = blend(stone('#777467', '#bdb7a5', '#322d27', 0.02, 0.9, 4.0, 5), li, lich)
     # Overlapping slabs, each cut to flat faces: rock that broke, not pebbles.
     def slab(c, r, R, n=7, sd=0, k=0.018):
         rs = np.random.RandomState(sd); s = ell(c, r, R)
-        for _ in range(n): d = nrm(rs.normal(size=3)); d[1] = abs(d[1]) * 0.8 - 0.1; d = nrm(d); s = s.cut(half(V(*c) + d * (np.abs(d) @ V(*r)) * rs.uniform(0.6, 0.74), -d), k)
-        return s
+        for _ in range(n): d = nrm(rs.normal(size=3)); d[1] = abs(d[1]) * 0.8 - 0.1; d = nrm(d); s = s.cut(half(V(*c) + d * (np.abs(d) @ V(*r)) * rs.uniform(0.6, 0.74), -d), k * 0.45)
+        return s.disp(lambda P: 0.011 * ridge(P, 5, 4, sd) + 0.006 * noise(P, 13, sd + 1) + 0.0035 * noise(P, 34, sd + 2), 0.022)  # chipped, not polished
     u.add(slab((0, 0.32, -0.02), (0.29, 0.25, 0.31), ry(10), 9, 3), 'body', st, k=0.02)
     for i, (c, r, a) in enumerate([((0.17, 0.42, 0.06), (0.17, 0.15, 0.18), 30), ((-0.16, 0.44, 0.0), (0.18, 0.16, 0.17), -40), ((0.04, 0.5, -0.12), (0.2, 0.14, 0.18), 70), ((-0.1, 0.34, -0.24), (0.15, 0.15, 0.13), 10), ((0.16, 0.3, -0.22), (0.13, 0.15, 0.13), 50)]): u.add(slab(c, r, ry(a) @ rz(a * 0.3), 6, i + 11), 'body', st if i % 2 else st2, k=0.012)
     for i, (x, y, z, h) in enumerate([(-0.07, 0.48, -0.27, 0.15), (0.08, 0.44, -0.29, 0.13), (0.0, 0.34, -0.33, 0.12), (-0.18, 0.4, -0.2, 0.1), (0.2, 0.4, -0.17, 0.1)]): u.add(slab((x, y, z), (0.05, h, 0.06), rx(-42) @ rz(x * -120), 5, i + 31, 0.008), 'body', st2, k=0.01)
@@ -79,7 +80,6 @@ def moss():
     u.add(slab((0, 0.29, 0.31), (0.17, 0.135, 0.13), rx(8), 7, 8), 'head', st, k=0.02); u.add(slab((0, 0.4, 0.36), (0.19, 0.055, 0.1), rx(14), 6, 9, 0.01), 'head', st2, k=0.012); u.add(slab((0, 0.2, 0.33), (0.14, 0.05, 0.1), rx(-4), 5, 10, 0.01), 'jaw', st2, k=0.008); u.add(ell((0.03, 0.45, 0.33), (0.13, 0.035, 0.08)).disp(lambda P: 0.014 * noise(P, 17, 8), 0.02), 'head', mo, k=0.015, soft=0.01)
     eye(u, (0.085, 0.325, 0.42), (0.045, 0.042, 0.03), 'head', '#ffc23a', (0.3, 0.02, 1))
     for i in range(4): u.add(cone((-0.075 + i * 0.05, 0.225, 0.42), (-0.075 + i * 0.05, 0.262, 0.43), 0.018, 0.012), 'jaw', bony('#d9d0ba', '#8d8570'), k=0.003)
-    for s in (1, -1): u.add(tube([(s * 0.28 + 0.004 * np.cos(a) * 0, 0.36 + 0.055 * (1 - a / 14) * np.sin(a), 0.04 + 0.055 * (1 - a / 14) * np.cos(a), 0.009) for a in np.linspace(0, 11, 14)], 2), 'body', plain('#d8c89a', 0.8, glow=0.15), k=0.004)
     for b, z in (('f', 0.17), ('b', -0.17)): u.both(cone((0.16, 0.2, z * 0.9), (0.18, 0.07, z * 1.1), 0.085, 0.082).disp(lambda P: 0.012 * noise(P, 9, 2), 0.015), b + 'L', st, k=0.02); u.both(ell((0.183, 0.045, z * 1.1 + 0.015), (0.092, 0.045, 0.095)).cut(half((0, 0.004, 0), (0, 1, 0)), 0.01), b + 'L', st2, k=0.015); [u.both(ell((0.145 + j * 0.036, 0.028, z * 1.1 + 0.098), (0.017, 0.02, 0.016)), b + 'L', bony('#6b6353', '#3a342a'), k=0.006) for j in range(3)]
     shroom(u, 'cap', (0.06, 0.62, -0.05), 0.13, 0.085); shroom(u, 'cap', (-0.05, 0.63, 0.03), 0.08, 0.05); shroom(u, 'body', (-0.17, 0.5, -0.09), 0.055, 0.036)
     u.group('gear', vox=0.0115); scarf(u, 'body', (0, 0.285, 0.225), 0.196, 0.04, (0, 0.3, 1), sx=(1.14, 1, 1), knot=(0.17, 0.15, 0.3), L=0.13, g='gear', m=teamcloth(1, weave=0.5, fold=0.03)); return u
@@ -128,7 +128,7 @@ def hounds():
     u.add(ell((0, 0.44, -0.2), (0.135, 0.145, 0.17)), 'hips', coat, k=0.06); u.add(ell((0, 0.45, -0.02), (0.125, 0.125, 0.2)), 'spine', coat, k=0.1); u.add(ell((0, 0.44, 0.15), (0.165, 0.19, 0.17)), 'chest', ch, k=0.1); u.add(tube([(0, 0.5, 0.2, 0.13), (0, 0.6, 0.28, 0.115), (0, 0.68, 0.32, 0.11)]), 'neck', ch, k=0.06)
     hm = blend(dk, wh, lambda P, N: np.maximum(ss(0.035, 0.018, np.abs(P[:, 0]) + 0.006 * noise(P, 20, 3)) * ss(0.36, 0.42, P[:, 2]), ss(0.45, 0.5, P[:, 2] + 0.02 * noise(P, 15, 5)))); hm = blend(hm, tan, lambda P, N: ss(0.028, 0.02, np.hypot(np.abs(P[:, 0]) - 0.075, P[:, 1] - 0.86)) * (P[:, 2] > 0.35))
     u.add(ell((0, 0.775, 0.33), (0.185, 0.16, 0.175)), 'head', hm, k=0.04); u.add(ell((0, 0.705, 0.48), (0.092, 0.075, 0.12)), 'head', hm, k=0.05); u.both(ell((0.042, 0.672, 0.545), (0.05, 0.048, 0.055)), 'head', wh, k=0.02); u.add(tube([(0, 0.635, 0.4, 0.07), (0, 0.622, 0.5, 0.05), (0, 0.63, 0.565, 0.03)]), 'jaw', wh, k=0.01)
-    u.add(ell((0, 0.735, 0.598), (0.042, 0.032, 0.03)), 'head', leather('#15100f', 0.15), k=0.004); u.add(tube([(0.02, 0.65, 0.5, 0.03), (0.028, 0.63, 0.59, 0.034), (0.032, 0.575, 0.622, 0.032), (0.032, 0.535, 0.615, 0.02)], 4, flat=((0, 0.5, 0.85), 0.4)), 'jaw', plain('#e2666a', 0.25), k=0.004)
+    u.add(ell((0, 0.735, 0.598), (0.042, 0.032, 0.03)), 'head', leather('#15100f', 0.15), k=0.004); u.add(tube([(0.018, 0.652, 0.5, 0.026), (0.025, 0.636, 0.585, 0.031), (0.029, 0.594, 0.616, 0.031), (0.030, 0.566, 0.614, 0.022)], 14, flat=((0, 0.5, 0.85), 0.36)), 'jaw', blend(plain('#e0686c', 0.28), plain('#a83c46', 0.35), lambda P, N: ss(0.007, 0.0015, np.abs(P[:, 0] - 0.028 - 0.003 * np.sin(P[:, 1] * 60))) * ss(0.555, 0.58, P[:, 1])), k=0.004)
     eye(u, (0.082, 0.79, 0.468), (0.042, 0.046, 0.03), 'head', '#7a4218', (0.35, 0.08, 1))
     u.both(tube([(0.14, 0.88, 0.3, 0.045), (0.215, 0.87, 0.31, 0.062), (0.245, 0.78, 0.335, 0.066), (0.235, 0.69, 0.345, 0.045), (0.225, 0.655, 0.345, 0.012)], 5, flat=((1, 0.1, 0.35), 0.42)), 'earL', dk, k=0.02)
     sl = blend(dk, wh, lambda P, N: ss(0.2, 0.14, P[:, 1] + 0.025 * noise(P, 14, 8)))
@@ -257,9 +257,9 @@ def tortoise():
     def plates(P):  # each scute: a raised plate with growth rings, gold in the seams
         d = np.sort(np.linalg.norm(P[:, None] - C[None], axis=2), 1); return d[:, 0], d[:, 1] - d[:, 0]
     def shellm(P, N, s):
-        a, e = plates(P); ri = np.sin(e * 130 + 4 * noise(P, 9, 2)); M = stone('#6f7440', '#a9ab66', '#33371c', 0.006, 0.2, 5, 3, 0.5)(P, N, s); M.col *= (0.82 + 0.22 * m1(ri)) * (0.7 + 0.5 * m1(ss(0.0, 0.1, e))); G = gold(0.22, 0.35)(P, N, s); w = ss(0.032, 0.022, e)
+        a, e = plates(P); ri = np.sin(e * 130 + 4 * noise(P, 9, 2)); M = stone('#6f7440', '#a9ab66', '#33371c', 0.006, 0.2, 5, 3, 0.5)(P, N, s); M.col *= (0.82 + 0.22 * m1(ri)) * (0.7 + 0.5 * m1(ss(0.0, 0.1, e))); G = gold(0.2, 0.3)(P, N, s); G.col = G.col * (0.72 + 0.34 * m1(ss(-0.9, 0.8, ri))); wn = noise(P, 6, 11) + 0.5 * noise(P, 17, 12); w = ss(0.062, 0.076, e + 0.014 * wn) * ss(-1.05, -0.8, wn)  # the middles of its scutes carry the gold, as in Parcade; moss-brown between them
         for k in ('rough', 'metal'): setattr(M, k, mix(getattr(M, k), getattr(G, k), w))
-        M.col = mix(M.col, G.col, m1(w)); M.h = 0.0035 * ri * (1 - w) + 0.022 * ss(0.022, 0.06, e) + 0.004 * w; return M
+        M.col = mix(M.col, G.col, m1(w)); M.h = 0.0035 * ri * (1 - 0.35 * w) + 0.022 * ss(0.022, 0.06, e) + 0.004 * w; return M
     sh = Shape(dome, V(-0.45, 0.2, -0.5), V(0.45, 0.74, 0.5)); u.add(sh.disp(lambda P: -0.022 * ss(0.02, 0.07, plates(P)[1]), 0.03), 'shell', shellm, k=0.0, soft=0.003)
     rim = Shape(lambda P: (lambda q, a: np.hypot(np.hypot(q[:, 0] / 0.42, q[:, 2] / 0.46) * 0.44 - 0.44, (q[:, 1]) * 1.35) - 0.056 - 0.008 * np.cos(a * 18))(P - V(0, 0.29, 0), np.arctan2(P[:, 0], P[:, 2])), V(-0.52, 0.2, -0.56), V(0.52, 0.38, 0.56)); u.add(rim, 'shell', stone('#c9b184', '#efe0b8', '#7a6440', 0.006, 0.4, 5, 7, 0.6), k=0.012)
     u.add(tor((0, 0.655, 0), 0.16, 0.022, (0, 1, 0), (1, 1, 1.08)), 'shell', gold(0.16, 0.2), k=0.004); u.add(ell((0, 0.7, 0), (0.105, 0.075, 0.11)), 'shell', gold(0.14, 0.2), k=0.006)

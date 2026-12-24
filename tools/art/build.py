@@ -41,7 +41,7 @@ def make(u, quick=False):
         hid = np.full(len(v), BIG, np.float32)
         for o in u.groups:
             if o != g: hid = np.minimum(hid, u.dist(o, v))
-        if g not in ('blade', 'fan', 'shield'): f = f[~(hid[f] < -0.008).all(1)]  # what a hand holds swings free of the arm it hangs beside at rest
+        if g not in ('blade', 'fan', 'shield'): lim = np.where((np.abs(v[:, 0]) < 0.2) & (v[:, 1] > 0.56) & (v[:, 1] < 0.88), -0.075, -0.02) if 'neck' in u.idx else -0.008; f = f[~((hid - lim)[f] < 0).all(1)]  # a head that nods must not show a gap; what a hand holds swings free of the arm it hangs beside at rest
         if not len(f): continue
         q, inv = np.unique(f, return_inverse=True); raw[g] = (v[q], inv.reshape(-1, 3))
     area = {g: np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1).sum() * u.groups[g]['dens'] for g, (v, f) in raw.items()}; tot = sum(area.values())

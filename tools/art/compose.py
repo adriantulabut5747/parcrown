@@ -37,6 +37,8 @@ def enc(c, h, r, w, q, black=None):
 def light0(p):
     a = tone.rgb(f'{SRC}/{NAME}_{p}0.exr'); t = f'{SRC}/{NAME}_{p}T.exr'
     if os.path.exists(t): b = tone.rgb(t)[:, :a.shape[1]]; n = len(b); k = np.clip((n - np.arange(n)) / 110.0, 0, 1)[:, None, None]; a[:n] = a[:n] * (1 - k) + b * k  # the far end was made again later
+    t = f'{SRC}/{NAME}_{p}P.exr'
+    if os.path.exists(t) and 'patch' in G: b = tone.rgb(t); H, W = a.shape[:2]; h, w = b.shape[:2]; x = round(G['patch'][0] * W); y = H - round(G['patch'][3] * H); yy, xx = np.mgrid[0:h, 0:w]; k = np.clip(np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / 14.0, 0, 1)[..., None]; q = np.s_[y:y + h, x:x + w]; a[q] = a[q] * (1 - k) + b * k  # and one small window after that
     return a
 os.makedirs(OUT, exist_ok=True); sun, sky = light0('sun'), light0('sky'); H, W = sky.shape[:2]; base = make(sun, sky, data(0)); enc(*base, 0); meta = dict(w=W, h=H, boxes=BX, states=1); 'fall' in G and meta.update(fall=G['fall'])
 # Each broken tower on its own, cut out with its shadow. The kings' pieces overlap their neighbours', so they are kept in the empty middle of the picture.

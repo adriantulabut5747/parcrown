@@ -35,6 +35,15 @@ Card paintings: `TEX=1 node tools/art/posed.mjs names`, `sh tools/art/cardsall.s
 - Trial copy: `/parcrown/dev/?play&dev&auto&give=350&v=N` (`&room=CODE`, `&fresh`). In a battle there: key `w` leaves the enemy towers at 40 hp, `l` yours, `d` jumps to the last second. That gives win, loss and draw screens in a few seconds.
 - Plain view with no 3D: `?flat`. Phones that fail a shader fall into it by themselves.
 
+## More things learned (Dec 24)
+- `HI=1` in front of a build makes `NAME_hi`, four times finer, used only by the card paintings (`posed.mjs` picks it up by itself, `pack.py` skips it). After changing a model rebuild both.
+- `build.py` drops triangles nobody can see; people keep the ones round the neck, or the chin shows a gap from a low camera. Shields are moved clear of the fist in `anim.js` (Actor).
+- An arena picture is stitched from passes: whole, `TOP=0.70` (the top edge) and `PATCH=x0,x1,y0,y1` (any window, parts of the picture from the bottom left). `compose.py` blends them by the `patch` key in `NAME_grade.json`. One `arena.py` needs about 8 GB: never two at once, never beside `HI` builds.
+- `sh tools/places.sh` cuts the arena pictures for the home page out of the real battle view. Run it after an arena changes.
+- `dev/phone.html?s=20:9,16:9,21:9&q=play%26dev%26auto` shows three phone shapes side by side.
+- Extra trial flags: `&give=N` trophies and cards, `&seen=0` shows the new-arena sheet again.
+- Trial pages keep files by fingerprint; a page that was open during a push asks for files that are gone and reloads itself once (`again` in `main.js`).
+
 ## State
 See git log for the newest. Done: rules, 24 cards with models, moves, skills, sounds and paintings; three arenas; all screens; first lesson; bots; online; music; win, loss and draw.
 Left (Dec 24, 02:50 UTC): group paintings with the newest models (key, keyw, win, loss, vsblue, vsred), rating rounds, final report.

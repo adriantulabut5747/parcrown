@@ -142,7 +142,7 @@ def fans():
     sash = teamcloth(1, weave=0, fold=0.008); u.add(band(0.42, 0.166, 0.146, 0.034, 0.014), 'hips', sash, g='arm', k=0.004); tails(u, 'hips', (-0.1, 0.4, 0.13), (-0.1, -1, 0.1), sash, 2, 0.2, 0.026, ('sash1', 'sash2'), sp=0.045)
     # The big war fan, folded on her back, and the open one in her hand.
     u.group('fan', vox=0.0085, dens=1.3)
-    for i in range(6): t = (i - 2.5) * 4.5; d = rz(38 + t) @ V(0, 1, 0); a = V(-0.17, 0.3, -0.165 - i * 0.006); u.add(cone(a, a + d * 0.6, 0.012, 0.0165), 'chest', wood('#3a2018', '#160b08') if i % 2 else gold(0.35), g='fan', k=0.002)
+    for i in range(6): t = (i - 2.5) * 4.5; d = rz(-58 + t) @ V(0, 1, 0); a = V(-0.27, 0.335, -0.172 - i * 0.006); u.add(cone(a, a + d * 0.6, 0.012, 0.0165), 'chest', wood('#3a2018', '#160b08') if i % 2 else gold(0.35), g='fan', k=0.002)
     openfan(u, 'wR', (-0.295, 0.355, 0.045)); return u
 def openfan(u, bone, at, g='fan', R0=0.33, ph=0):
     x, y, z = at

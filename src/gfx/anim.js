@@ -13,7 +13,7 @@ const M = (...o) => Object.assign({}, ...o), HUMAN = {
   masked: { S: { spine: [10, 0, 0], chest: [4, -8, 0], head: [-16, 6, 0], armR: [-28, 0, -26], foreR: [-58, 0, 0], wR: [70, 0, 24], armL: [-22, 0, 24], foreL: [-62, 0, 0], wL: [70, 0, -24], legL: [-20, 0, 6], shinL: [26, 0, 0], legR: [14, 0, -8], shinR: [18, 0, 0] },
     A: { chest: [-6, -42, 0], spine: [-4, -16, 0], armR: [-150, 0, -40], foreR: [-50, 0, 0], wR: [121, 57, 60], armL: [-46, 0, 26], root: [0, 0.03, -0.10] }, B: { chest: [18, 44, 0], spine: [16, 18, 0], armR: [-46, 0, 34], foreR: [-8, 0, 0], wR: [96, 0, 0], armL: [30, 0, 40], legL: [-34, 0, 0], legR: [30, 0, 0], root: [0, -0.04, 0.24] },
     A2: { chest: [-4, 40, 0], spine: [-2, 14, 0], armL: [-64, 0, 76], foreL: [-70, 0, 0], wL: [40, 0, 40], root: [0, 0, -0.08] }, B2: { chest: [12, -46, 0], spine: [12, -16, 0], armL: [-74, 0, -40], foreL: [-12, 0, 0], wL: [92, 0, -20], armR: [24, 0, -36], legR: [-34, 0, 0], legL: [28, 0, 0], root: [0, -0.04, 0.22] } },
-  fans: { S: { spine: [2, 0, 0], chest: [-2, 10, 0], head: [-10, -4, 4], armR: [-34, 0, -40], foreR: [-86, 0, 0], wR: [112, 0, -20], armL: [-16, 0, 34], foreL: [-64, 0, 0], wL: [34, 0, 26], hips: [0, 0, 3], legL: [-8, 0, 4], shinL: [12, 0, 0], legR: [8, 0, -5] },
+  fans: { S: { spine: [2, 0, 0], chest: [-2, 10, 0], head: [-10, -4, 4], armR: [-34, 0, -40], foreR: [-86, 0, 0], wR: [100, 0, 54], armL: [-16, 0, 34], foreL: [-64, 0, 0], wL: [34, 0, 26], hips: [0, 0, 3], legL: [-8, 0, 4], shinL: [12, 0, 0], legR: [8, 0, -5] },
     A: { chest: [-4, -58, 0], spine: [-2, -30, 0], head: [0, 46, 0], armR: [-60, 0, -84], foreR: [-58, 0, 0], armL: [-60, 0, 10], root: [0, 0.04, -0.06], legR: [-26, 0, 0], shinR: [50, 0, 0], wR: [60, 0, 0] }, B: { chest: [6, 62, 0], spine: [8, 34, 0], head: [0, -50, 0], armR: [-92, 0, 36], foreR: [-4, 0, 0], wR: [130, 0, 0], armL: [20, 0, 60], foreL: [-20, 0, 0], legL: [-24, 0, 0], legR: [28, 0, 0], root: [0, -0.02, 0.12] } },
   trapper: { S: { spine: [9, 0, 0], chest: [2, 0, 0], head: [-16, 0, 0], armR: [-22, 0, -22], foreR: [-50, 0, 0], wR: [40, 0, 0], armL: [-10, 0, 24], foreL: [-36, 0, 0], legL: [-10, 0, 7], shinL: [16, 0, 0], legR: [8, 0, -7], shinR: [8, 0, 0] },
     A: { chest: [-14, -30, 0], spine: [-10, -14, 0], head: [6, 24, 0], armR: [-184, 0, -18], foreR: [-66, 0, 0], wR: [200, 37, 21], armL: [-78, 0, 6], foreL: [-10, 0, 0], legL: [-26, 0, 0], shinL: [10, 0, 0], root: [0, 0.02, -0.10] }, B: { chest: [24, 34, 0], spine: [18, 14, 0], head: [-14, -20, 0], armR: [-48, 0, 14], foreR: [-4, 0, 0], wR: [90, 0, 0], armL: [30, 0, 30], legL: [-28, 0, 0], legR: [30, 0, 0], root: [0, -0.04, 0.14] } },
@@ -37,6 +37,7 @@ export class Actor {
   constructor(card, unit) {
     this.card = card; this.u = unit; this.by = unit.by; this.kind = KIND[card] || 'human'; this.h = HUMAN[card]; this.scale = SCALE[card] || 1; this.fly = FLY[card] || 0; this.reset();
     this.rest = {}; for (const b of unit.bones) this.rest[b.name] = b.userData.rest;
+    if (unit.by.shield) { const p = unit.by.shield.position.copy(this.rest.shield); p.y -= 0.078; p.z += 0.016; } // clear of the fist
     this.leg = this.kind === 'human' || this.kind === 'monkey' ? [unit.by.legL && dist(unit.by.legL, unit.by.shinL), unit.by.shinL && dist(unit.by.shinL, unit.by.footL)] : this.kind === 'quad' ? [0.2, 0.15] : null;
   }
   reset(seed = Math.random()) {

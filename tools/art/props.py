@@ -83,16 +83,31 @@ def cliff(i):  # layered wall of rock, 9 wide
         lay = P[:, 1] + 0.35 * noise(P * V(1, 0.4, 1), 0.7, i); st = np.floor(lay / 0.62); u_ = lay / 0.62 - st; r = np.sin(st * 12.9 + i) * 43758.5; r = r - np.floor(r); dep = 0.5 * r + 0.75 * fbm(P * V(1, 0.3, 1), 0.42, 4, i + 3) - 0.14 * P[:, 1] + 0.12 * ss(0.75, 1.0, u_) - 0.1 * ss(0.2, 0, u_); a, b, _ = cells(P * V(1, 0.45, 1), 0.85, i + 5); dep = dep - 0.32 * ss(0.14, 0.0, b - a) + 0.12 * ridge(P, 1.4, 4, i + 9)
         return np.maximum(P[:, 2] - dep, P[:, 1] - H - 0.35 * fbm(P * V(1, 0, 1), 0.6, 3, i)) * 0.6
     u.add(Shape(f, V(-4.6, -0.4, -2.2), V(4.6, H + 0.5, 1.8)), 'b', rockm(sd=i + 20, mossy=0.9), k=0); return u
-def arch():  # what is left of a gate: two piers, half a span, a crown stone in gold
+def arch():  # what is left of a gate: two piers, half a span, a crown stone with a small gilt crown
     u = one('arch', 0.03); m = blocks('box', bh=0.34, bw=0.5, sd=71); lt = blocks('round', bh=0.4, bw=0.36, sd=72, R=1.5, pal=(DARK, '#8f8472', '#c0b39c'))
     for s, h in ((1, 2.6), (-1, 2.6)): u.add(box((s * 1.75, h / 2, 0), (0.42, h / 2, 0.42), 0.04).disp(lambda P: 0.02 * ridge(P, 3, 3, 1), 0.03), 'b', m, k=0.01); u.add(box((s * 1.75, 0.18, 0), (0.55, 0.2, 0.55), 0.04), 'b', m, k=0.01); u.add(box((s * 1.75, h + 0.02, 0), (0.52, 0.1, 0.52), 0.03), 'b', lt, k=0.01)
-    ring = Shape(lambda P: np.maximum(np.abs(np.hypot(P[:, 0], P[:, 1] - 2.7) - 1.62) - 0.3, np.maximum(np.abs(P[:, 2]) - 0.34, 2.7 - P[:, 1])), V(-2, 2.7, -0.35), V(2, 4.7, 0.35)).cut(crag((0.95, 4.2, 0), 0.75, 4, n=9), 0.02); u.add(ring, 'b', blend(lt, lt, lambda P, N: 0 * P[:, 0]), k=0.01); u.add(box((-0.05, 4.42, 0.05), (0.22, 0.34, 0.4), 0.04), 'b', au(), k=0.01)
+    ring = Shape(lambda P: np.maximum(np.abs(np.hypot(P[:, 0], P[:, 1] - 2.7) - 1.62) - 0.3, np.maximum(np.abs(P[:, 2]) - 0.34, 2.7 - P[:, 1])), V(-2, 2.7, -0.35), V(2, 4.7, 0.35)).cut(crag((0.95, 4.2, 0), 0.75, 4, n=9), 0.02); u.add(ring, 'b', blend(lt, lt, lambda P, N: 0 * P[:, 0]), k=0.01); u.add(ext((-0.05, 4.44, 0.03), [(-0.17, -0.38), (0.17, -0.38), (0.29, 0.36), (-0.27, 0.41)], 0.41, None, 0.03).cut(crag((0.24, 4.86, 0.3), 0.17, 9), 0.02).disp(lambda P: 0.018 * noise(P, 4, 6) + 0.012 * ridge(P, 7, 3, 2), 0.03), 'b', rockm(RK, 0.35, 77), k=0.004)
+    u.add(ext((-0.05, 4.43, 0.45), [(-0.13, -0.1), (0.13, -0.1), (0.16, 0.12), (0.07, 0.02), (0, 0.16), (-0.07, 0.02), (-0.16, 0.12)], 0.035, None, 0.012), 'b', au(), k=0.002)  # a small gilt crown, worn
     ivyrun(u, [((-1.6, 2.9, 0.2), 0.8), ((1.8, 2.7, 0.2), 0.6), ((-1.8, 1.0, 0.45), 0.5)], 6); return u
+def stairs(pal=(RK, ('#544c40', '#8a7f6d', '#b9ad96'), ('#453f36', '#6f675a', '#978c79')), mossy=0.2, sd=90):  # six worn steps: slabs of every width, some sunk, some chipped, one slipped
+    u = one('stairs', 0.02); rs = np.random.RandomState(sd); m = [rockm(p, mossy, sd + 11 * j) for j, p in enumerate(pal)]
+    for k in range(6):
+        x = -1.62 + rs.uniform(-0.12, 0.06); end = 1.55 + rs.uniform(-0.05, 0.16); top = 0.2 * (k + 1)
+        while x < end:
+            w = min(rs.uniform(0.42, 1.05), end - x + 0.1); 
+            if end - x - w < 0.25: w = end - x
+            c = V(x + w / 2, top - 0.14 + rs.uniform(-0.028, 0.016), -0.42 * k - 0.24 + rs.uniform(-0.035, 0.03)); b = V(w / 2 - 0.013, 0.14, 0.27)
+            q = box(c, b, 0.03, ry(rs.uniform(-2.2, 2.2)) @ rz(rs.uniform(-1.6, 1.6)) @ rx(rs.uniform(-1, 2.5)))
+            for _ in range(rs.randint(1, 4)): sx = rs.choice([-1, 1]); d = nrm(V(sx * rs.uniform(0.3, 1.2), rs.uniform(0.5, 1.1), rs.uniform(0.5, 1.2))); q = q.cut(half(c + b * V(sx, 1, 1) * rs.uniform(0.86, 0.97) , -d), 0.02)
+            u.add(q.disp(lambda P, a=rs.randint(99): 0.016 * noise(P, 4.5, a) + 0.014 * ridge(P, 8, 3, a), 0.03), 'b', m[rs.randint(len(m))], k=0.003); x += w
+    for i in range(9): u.add(crag((rs.choice([-1, 1]) * rs.uniform(1.45, 1.95), 0.03 + 0.2 * i / 1.7, -0.25 * i + rs.uniform(-0.1, 0.1)), rs.uniform(0.1, 0.2), sd + 40 + i), 'b', m[i % 3], k=0)
+    return u
+def stairsg(): return stairs((('#33363a', '#6f7478', '#a5a9a8'), ('#3a3833', '#7f7a70', '#b3ab9a'), ('#2f3338', '#5d646c', '#949ca3')), 0.12, 190)
 def shroom():
     u = one('shroom', 0.014)
     for x, z, h, r in ((0, 0, 0.36, 0.2), (0.2, 0.1, 0.2, 0.13), (-0.12, 0.17, 0.14, 0.1)): u.add(cone((x, 0, z), (x + 0.02, h, z), 0.05, 0.035), 'b', plain('#e6dcc0', 0.7), k=0); u.add(ell((x + 0.02, h, z), (r, r * 0.62, r)).cut(half((0, h - 0.01, 0), (0, 1, 0)), 0.02), 'b', blend(plain('#96603c', 0.5), plain('#f3e6c8', 0.6), lambda P, N: ss(0.36, 0.44, noise(P, 13, 3)) * ss(0.3, 0.6, N[:, 1])), k=0)
     return u
-NAMES = dict(bridgeL=bridgeL, bridgeR=bridgeR, arch=arch, shroom=shroom, **{f'rock{i}': (lambda i=i: rock(i)) for i in range(5)}, **{f'kerb{i}': (lambda i=i: kerb(i)) for i in range(4)}, **{f'tree{i}': (lambda i=i: tree(i)) for i in range(3)}, **{f'cliff{i}': (lambda i=i: cliff(i)) for i in range(2)}, **{'statue_' + k: (lambda k=k: statue(k)) for k in ('fox', 'goat', 'parrot', 'snapper')})
+NAMES = dict(stairs=stairs, stairsg=stairsg, bridgeL=bridgeL, bridgeR=bridgeR, arch=arch, shroom=shroom, **{f'rock{i}': (lambda i=i: rock(i)) for i in range(5)}, **{f'kerb{i}': (lambda i=i: kerb(i)) for i in range(4)}, **{f'tree{i}': (lambda i=i: tree(i)) for i in range(3)}, **{f'cliff{i}': (lambda i=i: cliff(i)) for i in range(2)}, **{'statue_' + k: (lambda k=k: statue(k)) for k in ('fox', 'goat', 'parrot', 'snapper')})
 if __name__ == '__main__':
     os.makedirs('work/props', exist_ok=True); n = sys.argv[1]; t = time.time(); u = NAMES[n](); d = solid(u, float(sys.argv[2]) if len(sys.argv) > 2 else 1.0)
     if hasattr(u, 'tips'): d['tips'] = u.tips
