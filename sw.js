@@ -1,5 +1,5 @@
 // Keeps what was downloaded on the phone. Files carry their fingerprint in the address, so a kept one is always the right one.
-const V = 'parcrown-c2a152b', SHELL = ["assets/js/main-7XLIDRCJ.js","assets/css/s-894b6c1.css","assets/js/c-KAEIM3P5.js","assets/js/c-O76HFAI5.js","assets/js/c-LVWUAVQX.js","assets/js/c-OJMPA2H3.js","assets/js/c-LEKVZZZX.js","assets/js/c-U35IEWNA.js","assets/js/c-Z5HYY5E7.js"], KEEP = 'parcrown-files';
+const V = 'parcrown-e5de9ff', SHELL = ["assets/js/main-CAH2WMGL.js","assets/css/s-1f4d617.css","assets/js/c-KAEIM3P5.js","assets/js/c-O76HFAI5.js","assets/js/c-LVWUAVQX.js","assets/js/c-OJMPA2H3.js","assets/js/c-LEKVZZZX.js","assets/js/c-U35IEWNA.js","assets/js/c-Z5HYY5E7.js"], KEEP = 'parcrown-files';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('parcrown-') && k !== KEEP) await caches.delete(k); await self.clients.claim(); })()); });
 const same = (u) => u.origin === location.origin && u.pathname.includes('/assets/');
