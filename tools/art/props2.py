@@ -1,6 +1,7 @@
 # Things that stand in the other two arenas: python3 props2.py name [coarser] -> work/props/name.npz
 import sys, os; sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from props import *; from mats import shade2
+def rockm(pal, k, sd, base=rockm): return base(pal, k * 0.55, sd, mc=('#80703a', '#b39a55', '#473c1f'))  # dry gold lichen, not jungle moss
 GREY = ('#3a3d42', '#6d7278', '#a3a7a8'); RS = lambda s: np.random.RandomState(s)
 def flatstone(c, h, sd, tilt=4): rs = RS(sd); s = box(c, h, 0.03, ry(rs.uniform(-9, 9)) @ rz(rs.uniform(-tilt, tilt)) @ rx(rs.uniform(-tilt, tilt))); d = nrm(V(rs.choice([-1, 1]), rs.uniform(-0.2, 0.5), rs.uniform(-1, 1))); return s.cut(half(V(*c) + d * h[0] * rs.uniform(0.75, 1.0), -d), 0.02).disp(lambda P: 0.02 * ridge(P, 4, 3, sd) + 0.01 * noise(P, 11, sd), 0.035)
 # ---- Larchfall
@@ -74,10 +75,10 @@ def bridgeC():  # great slabs of grey stone laid over piers
             w = min(rs.uniform(0.62, 1.05), 1.46 - x); w = 1.46 - x if 1.46 - x - w < 0.4 else w; c = (x + w / 2, -0.01 + rs.uniform(-0.015, 0.015), (z0 + z1) / 2 + rs.uniform(-0.03, 0.03)); s = box(c, (w / 2 - 0.018, 0.10, (z1 - z0) / 2 - 0.018), 0.045, ry(rs.uniform(-1.6, 1.6)) @ rz(rs.uniform(-0.8, 0.8))); e = nrm(V(rs.choice([-1, 1]), 0.3, rs.choice([-1, 1]))); s = s.cut(half(V(*c) + e * V(w / 2, 0.1, (z1 - z0) / 2) * 1.05, -e), 0.04); u.add(s.disp(lambda P: 0.014 * ridge(P, 3.1, 4, 450 + k) + 0.006 * noise(P, 13, k), 0.03), 'b', m[rs.randint(3)], k=0); x += w; k += 1
     for s in (1, -1):
         for zz in (-1.62, -0.7, 0.35, 1.55): u.add(crag((s * (1.5 + rs.uniform(-0.03, 0.05)), 0.12, zz), rs.uniform(0.2, 0.29), 460 + int(zz * 10) + s, (0.75, 1.1, 0.95), n=9), 'b', m[rs.randint(3)], k=0)
-    ivyrun(u, [((1.4, 0.12, -1.2), 0.3), ((-1.42, 0.12, 0.9), 0.35)], 8, ('#a8772c', '#8e4f24', '#6f7a3a')); return u
+    ivyrun(u, [((1.4, 0.12, -1.2), 0.3), ((-1.42, 0.12, 0.9), 0.35)], 8, ('#b07a2c', '#93502a', '#7f6a34')); return u
 def stook():  # sheaves of hay stood together
     u = one('stook', 0.022); rs = RS(470); h = lambda sd: feather('#b8924a', '#6d4f22', '#e3c983', (0, 1, 0), 26, 0.016, sd, 0.85)
-    for j in range(8): a = j * 0.785 + rs.uniform(-0.1, 0.1); d = V(np.sin(a), 0, np.cos(a)); u.add(tb([d * 0.42 + V(0, 0, 0), d * 0.2 + V(0, 0.52, 0), d * 0.1 + V(0, 0.8, 0), d * 0.24 + V(0, 1.08, 0)], [0.19, 0.14, 0.1, 0.17], 5).disp(lambda P: 0.028 * ridge(P * V(7, 0.8, 7), 1.6, 3, j), 0.05), 'b', h(j), k=0.03)
+    for j in range(8): a = j * 0.785 + rs.uniform(-0.1, 0.1); d = V(np.sin(a), 0, np.cos(a)); u.add(tb([d * 0.42 + V(0, 0, 0), d * 0.2 + V(0, 0.52, 0), d * 0.1 + V(0, 0.8, 0), d * 0.24 + V(0, 1.08, 0)], [0.19, 0.14, 0.1, 0.17], 5).disp(lambda P: 0.016 * np.sin(np.arctan2(P[:, 0] - d[0] * 0.3, P[:, 2] - d[2] * 0.3) * 34 + 3 * noise(P, 2.5, j)) + 0.012 * noise(P * V(1, 0.3, 1), 14, j), 0.05), 'b', h(j), k=0.03)
     u.add(tor((0, 0.8, 0), 0.19, 0.032), 'b', cloth('#8a6a34', 50, rel=0.005), k=0.01); return u
 def logs():  # a stack of split wood between two stakes
     u = one('logs', 0.024); rs = RS(480)

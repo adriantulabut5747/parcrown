@@ -5,7 +5,7 @@ from PIL import Image; from scipy.ndimage import gaussian_filter as gf, median_f
 A = os.path.dirname(os.path.abspath(__file__)); R = A + '/../../work'; NAME = sys.argv[1]; SRC = sys.argv[2] if len(sys.argv) > 2 else f'{R}/arena'; OUT = sys.argv[3] if len(sys.argv) > 3 else A + "/../../assets/a"
 G = dict(ex=1.0, sat=1.02, con=1.0, haze=(0.30, 0.36, 0.33), hz=(-17.0, -31.0, 0.75), lift=(0, 0, 0)); g = f'{A}/{NAME}_grade.json'
 if os.path.exists(g): G.update(json.load(open(g)))
-BX = json.load(open(f'{R}/arena/boxes.json'))
+BX = json.load(open(f'{R}/arena/{NAME}_boxes.json'))
 def data(q): c = tone.exr(f'{SRC}/{NAME}_data{q}.exr'); P = lambda k: c['ViewLayer.Position.' + k].pixels.astype(np.float32); return P('X'), P('Z'), -P('Y'), c['ViewLayer.Object Index.X'].pixels
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def make(sun, sky, d):
@@ -36,6 +36,6 @@ for q in (1, 2):
     for i, b in enumerate(BX):
         a, e = tone.rgb(f'{SRC}/{NAME}_sun{q}_{i}.exr'), tone.rgb(f'{SRC}/{NAME}_sky{q}_{i}.exr'); h, w = a.shape[:2]; x = round(b[0] * W); y = H - round(b[3] * H); h = min(h, H - y); w = min(w, W - x); a, e = a[:h, :w], e[:h, :w]; bs, bk = sun[y:y + h, x:x + w], sky[y:y + h, x:x + w]
         df = np.abs(gf(a + e, (2, 2, 0)) - gf(bs + bk, (2, 2, 0))).max(-1) / (gf(bs + bk, (2, 2, 0)).max(-1) + 0.05); al = gf(mx((df > 0.10).astype(np.float32), 9), 3); yy, xx = np.mgrid[0:h, 0:w]; ed = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)); al = np.clip(al * 1.3, 0, 1) * np.clip(ed / 10, 0, 1); al = al[..., None]
-        S[y:y + h, x:x + w] = bs * (1 - al) + a * al; K[y:y + h, x:x + w] = bk * (1 - al) + e * al; M[y:y + h, x:x + w] = True
+        S[y:y + h, x:x + w] += (a - S[y:y + h, x:x + w]) * al; K[y:y + h, x:x + w] += (e - K[y:y + h, x:x + w]) * al; M[y:y + h, x:x + w] = True
     enc(*make(S, K, data(q)), q, M); meta['states'] = q + 1
 json.dump(meta, open(f'{OUT}/{NAME}.json', 'w')); print(meta, [(f, os.path.getsize(f'{OUT}/{f}') // 1024) for f in sorted(os.listdir(OUT)) if f.startswith(NAME)])

@@ -36,6 +36,7 @@ async function boot() {
 const full = () => { if (Q.has('play') || matchMedia('(display-mode: standalone)').matches) return; const e = document.documentElement; (e.requestFullscreen || e.webkitRequestFullscreen)?.call(e, { navigationUI: 'hide' })?.catch?.(() => {}); };
 addEventListener('resize', () => { app.fit(); app.onsize?.(); }); addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('pointerdown', unlock, { passive: true }); document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false }); addEventListener('pagehide', write);
 if (Q.has('dev')) window.app = app;
+if (Q.has('give') && location.pathname.includes('/dev/')) { save.trophies = save.best = +Q.get('give') || 0; save.seenPlace = placeOf(save.best); save.chests = ['oak', 'bronze', 'gold', 'crown']; save.taught = true; } // only in the trial build, to look at late screens early
 if (phone()) { document.body.classList.add('phone'); boot().catch((e) => { console.error(e); const s = $('#boot .say'); if (s) s.textContent = 'Could not load. Check the connection and tap to try again.'; $('#boot').onclick = () => location.reload(); }); } else desk();
 if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 export { createBattle, levelsOf, kingLevel, placeOf, PLACES, Battle, clear };

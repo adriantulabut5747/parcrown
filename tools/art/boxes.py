@@ -9,4 +9,5 @@ def boxes(sun=(-0.62, 0.72, 0.30)):
         q = lambda v, n: round(v * n / 4) * 4 / n
         out.append([max(0, q((lo[0] / FW + 1) / 2, 1200)), min(1, q((hi[0] / FW + 1) / 2, 1200)), max(0, q((lo[1] / FV + 1) / 2, 2502)), min(1, q((hi[1] / FV + 1) / 2, 2502))])
     return out
-if __name__ == '__main__': import os; b = boxes(); p = os.path.dirname(os.path.abspath(__file__)) + '/../../work/arena/boxes.json'; json.dump(b, open(p, 'w')); print(b)
+SUNS = dict(rootwater=(-0.62, 0.72, 0.30), larchfall=(-0.55, 0.62, 0.36), lanternrow=(-0.42, 0.80, -0.30))
+if __name__ == '__main__': import os, sys; n = sys.argv[1]; b = boxes(SUNS[n]); p = os.path.dirname(os.path.abspath(__file__)) + f'/../../work/arena/{n}_boxes.json'; json.dump(b, open(p, 'w')); print(b)

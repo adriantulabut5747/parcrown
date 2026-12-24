@@ -7,8 +7,8 @@ def crag(c, r, sd, sq=(1, 0.8, 0.9), n=8, layer=0.0):  # an angular block of liv
     def f(P):
         q = (P - c) / sq; d = (q @ D.T - K).max(1); d = np.maximum(d, np.linalg.norm(q, axis=1) - r * 1.2); return (d + 0.03 * r * noise(P, 3.2 / r, sd) + 0.03 * r * ridge(P, 7 / r, 3, sd + 1) + (layer * np.abs((P[:, 1] / (0.3 * r) + 0.3 * noise(P, 1.2, sd)) % 1 - 0.5) if layer else 0)) * sq.min() * 0.85
     return Shape(f, c - sq * r * 1.25, c + sq * r * 1.25)
-def rockm(pal=RK, mossy=0.7, sd=0, snow=None):
-    dk, md, lt = map(hexc, pal); mm = mossm('#5f7c42', '#93a96c', '#2a3d1e', f=15, seed=sd)
+def rockm(pal=RK, mossy=0.7, sd=0, snow=None, mc=('#5f7c42', '#93a96c', '#2a3d1e')):
+    dk, md, lt = map(hexc, pal); mm = mossm(*mc, f=15, seed=sd)
     def g(P, N, s):
         a = fbm(P, 1.7, 4, sd); b = ridge(P, 4.5, 4, sd + 2); f = noise(P, 34, sd + 3); a_, b_, _ = cells(P * V(1, 1.4, 1), 1.9, sd + 4); ck = ss(0.05, 0.0, b_ - a_); col = mix(dk * 1.1, md, m1(ss(-0.4, 0.3, a))); col = mix(col, lt, m1(np.clip(b, 0, 1) * 0.55 * ss(-0.2, 0.5, a + 0.3 * N[:, 1]))); col = col * (1 + 0.12 * m1(f)); col = mix(col, dk * 0.35, m1(ck * 0.8)); lich = ss(0.32, 0.5, fbm(P, 3.1, 3, sd + 8)) * 0.35; col = mix(col, hexc('#a9a888'), m1(lich))
         w = np.clip(ss(0.45, 0.85, N[:, 1] + 0.45 * fbm(P, 2.6, 3, sd + 6)) * mossy * 1.5, 0, 1); mo = mm(P, N, s); 

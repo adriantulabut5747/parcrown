@@ -2,6 +2,7 @@
 # The whole bake of one arena, one step after another: sh bake.sh NAME samples. Broken towers go two or three patches at a time, so memory stays under 12 GB.
 # Skips what is already there; delete work/arena/NAME_* to start over.
 cd "$(dirname "$0")/../.."; n=$1; s=${2:-32}; export NUMBA_NUM_THREADS=4; L=work/arena/$n
+python3 tools/art/boxes.py $n > /dev/null
 one() { REG=$1; shift; REG=$REG python3 tools/art/arena.py $n "$@" > $L.log 2>&1; echo "$n $* [$REG]: $(tail -1 $L.log)" >> $L.done; }
 [ -f ${L}_data2.exr ] || one 012345 data 1 1
 [ -f ${L}_sky0.exr ] || one 012345 sky 1 $s 0
