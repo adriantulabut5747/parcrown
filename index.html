@@ -2,29 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0a08">
 <title>Parcrown</title>
-<style>
-html,body{height:100%;margin:0;background:#0b0a08;color:#e9dcc0}
-body{display:grid;place-items:center;font-family:Georgia,"Times New Roman",serif;text-align:center;
-background:radial-gradient(120% 70% at 50% 30%,#1d1912 0,#0b0a08 62%)}
-svg{width:min(46vw,210px);display:block;margin:0 auto 26px}
-h1{font-weight:400;letter-spacing:.34em;font-size:clamp(26px,8vw,44px);margin:0 0 0 .34em;color:#e7c987}
-p{margin:14px 0 0;color:#a89a7c;font-size:15px}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Parcrown, a one against one card and tower game for the phone. Two bridges, three towers, twenty four cards.">
+<meta name="theme-color" content="#0e0b08">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Parcrown">
+<link rel="icon" href="assets/ui/icon64.webp?v=2199f98"><link rel="apple-touch-icon" href="assets/ui/icon180.png?v=59ba164"><link rel="manifest" href="app.webmanifest">
+<link rel="preload" as="font" type="font/woff2" href="assets/f/e8.woff2?v=53d7258" crossorigin><link rel="preload" as="image" href="assets/ui/logo.webp?v=3d25604"><link rel="preload" as="image" href="assets/ui/key.webp?v=bf23f19">
+<link rel="stylesheet" href="assets/css/s-894b6c1.css">
 </head>
 <body>
-<main>
-<svg viewBox="0 0 200 150" aria-hidden="true">
-<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dba0"/><stop offset=".5" stop-color="#c99b48"/><stop offset="1" stop-color="#7b5420"/></linearGradient></defs>
-<path d="M22 118 L10 44 Q34 70 55 74 Q80 60 100 14 Q120 60 145 74 Q166 70 190 44 L178 118 Q100 134 22 118Z" fill="url(#g)" stroke="#3a2710" stroke-width="3" stroke-linejoin="round"/>
-<path d="M27 104 Q100 120 173 104" fill="none" stroke="#5a3b14" stroke-width="3"/>
-<circle cx="100" cy="86" r="10" fill="#191410" stroke="#f3dba0" stroke-width="2"/>
-<circle cx="10" cy="41" r="6" fill="#e7c987"/><circle cx="190" cy="41" r="6" fill="#e7c987"/><circle cx="100" cy="12" r="7" fill="#f3dba0"/>
-</svg>
-<h1>PARCROWN</h1>
-<p>The towers are being raised.</p>
-</main>
+<div id="back"><canvas id="gl"></canvas></div>
+<div id="app"></div>
+<div id="over"></div>
+<div id="boot"><img class="key" src="assets/ui/key.webp?v=bf23f19" alt="" draggable="false"><div class="in"><img class="logo" src="assets/ui/logo.webp?v=3d25604" alt="Parcrown" draggable="false"></div><div class="low"><div class="load"><i></i></div><p class="say">Lighting the torches</p></div></div>
+<div id="turn"><p>Hold the phone upright to play</p></div>
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;color:#f0e4c8;background:#0e0b08;font:18px serif">Parcrown needs JavaScript to run.</p></noscript>
+<script type="module" src="assets/js/main-7XLIDRCJ.js"></script>
 </body>
 </html>

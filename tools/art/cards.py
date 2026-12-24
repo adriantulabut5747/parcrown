@@ -22,6 +22,9 @@ def ground(x, z):  # the floor of each place
 GLOW = []; TEAM = '#2f7df0'
 def figure(n, f):
     v = np.fromfile(f'{P_}/{f}.v', np.float32).reshape(-1, 6); uv = np.fromfile(f'{P_}/{f}.uv', np.float32).reshape(-1, 2); i = np.fromfile(f'{P_}/{f}.i', np.uint32).astype(np.int32).reshape(-1, 3); o = meshobj(f, v[:, :3], i); me = o.data; ul = me.uv_layers.new(name='uv'); lv = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', lv); q = uv.copy(); q[:, 1] = 1 - q[:, 1]; ul.data.foreach_set('uv', q[lv].ravel()); N = np.stack([v[:, 3], -v[:, 5], v[:, 4]], 1); N /= np.maximum(1e-6, np.linalg.norm(N, axis=1, keepdims=True)); me.normals_split_custom_set_from_vertices(N.tolist())
+    if SMOOTH:  # close portraits: weld the seams and round the outline, keeping the baked shading
+        _, w = np.unique(np.round(v[:, :3] * 2e4).astype(np.int64), axis=0, return_inverse=True); w = w.ravel(); P = np.zeros((w.max() + 1, 3), np.float32); P[w] = v[:, :3]; j = w[i]; ok = (j[:, 0] != j[:, 1]) & (j[:, 1] != j[:, 2]) & (j[:, 0] != j[:, 2]); first = np.zeros(len(j), bool); first[np.unique(np.sort(j, 1), axis=0, return_index=True)[1]] = True; ok &= first; i2 = i[ok]; bpy.data.objects.remove(o); o = meshobj(f, P, j[ok].astype(np.int32)); me = o.data; ul = me.uv_layers.new(name='uv'); ul.data.foreach_set('uv', q[i2.ravel()].ravel()); me.normals_split_custom_set(N[i2.ravel()].tolist())
+        sb = o.modifiers.new('s', 'SUBSURF'); sb.levels = sb.render_levels = 2; sb.use_custom_normals = True; sb.boundary_smooth = 'PRESERVE_CORNERS'
     m = bpy.data.materials.get('u_' + n)
     if not m:
         m = bpy.data.materials.new('u_' + n); nn, l = nodes(m); b = nn['Principled BSDF']
@@ -113,7 +116,7 @@ def frame(J, cp):  # looks at the first figure and picks the lens so it fills th
         d = cl - cp; L = np.linalg.norm(d); d = d / L; r = np.cross(d, (0, 1, 0)); r = r / np.linalg.norm(r); u = np.cross(r, d); q = P - cp; z = q @ d; x, y = (q @ r) / z, (q @ u) / z; cx, cy = (np.percentile(x, 1) + np.percentile(x, 99)) / 2, (np.percentile(y, .5) + np.percentile(y, 99.5)) / 2; cl = cl + r * cx * L + u * (cy - J.get('up', 0)) * L
     hy = (np.percentile(y, 99.5) - np.percentile(y, .5)) / 2; hx = (np.percentile(x, 99) - np.percentile(x, 1)) / 2; h = max(hy / J.get('fy', .80), hx / (J.get('fx_', .92) * W / H)); zm = (m - cp) @ d; return tuple(cl), math.degrees(2 * math.atan(h * J.get('zoom', 1))), float(np.percentile(zm, 22))
 def scene(c):
-    global KIND, CAMC, rs, W, H, TEAM; J = json.load(open(f'{P_}/{c}.json')); W, H = J.get('size', (512, 640)); TEAM = J.get('team', '#2f7df0'); clear(); rs = np.random.RandomState(sum(map(ord, c)) * 7); globals()['rs'] = rs; KIND = J['set']; (cp, cl, fov, foc) = J['cam']; CAMC = cp; GLOW.clear()
+    global KIND, CAMC, rs, W, H, TEAM, SMOOTH; J = json.load(open(f'{P_}/{c}.json')); W, H = J.get('size', (512, 640)); TEAM = J.get('team', '#2f7df0'); clear(); rs = np.random.RandomState(sum(map(ord, c)) * 7); globals()['rs'] = rs; KIND = J['set']; SMOOTH = J.get('smooth', 0); (cp, cl, fov, foc) = J['cam']; CAMC = cp; GLOW.clear()
     t, h, g, p = J['sky']; sky(t, h[:7], g, p); s = J['sun']; sun(s[:3], s[3], lin(s[4]), 2.0)
     if 'key' in J: k = J['key']; area(k[:3], k[3], lin(k[4]), 1.8)
     n = 330; xs, zs = np.linspace(-9, 9, n, dtype=np.float32), np.linspace(-14, max(4.2, cp[2] + .6), n, dtype=np.float32); X, Q = np.meshgrid(xs, zs); hh, col, ro = ground(X.ravel(), Q.ravel()); i = np.arange(n * n, dtype=np.int32).reshape(n, n); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); d = np.zeros((n * n, 4), np.float32); d[:, 0] = ro

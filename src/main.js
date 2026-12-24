@@ -3,10 +3,10 @@ import { $, h, clear, wait } from './app/dom.js'; import { io, url, has, going, 
 import { unlock, music, sfx, buzz } from './app/audio.js'; import { FlatView } from './app/flat.js'; import { Battle } from './app/battle.js'; import { createBattle } from './sim.js'; import { desk } from './app/desk.js';
 const Q = new URLSearchParams(location.search), LV = [[2, 2], [1.6, 2], [1.3, 1], [1, 1], [0.8, 0]];
 export const app = {
-  canvas: $('#gl'), home: $('#back'), root: $('#app'), mode: '', G: null, r: null, kit: null, stage: null, flat: Q.has('flat'), battle: null, q: save.perf ?? 1, slow: 0, n: 0, last: 0,
+  canvas: $('#gl'), home: $('#back'), root: $('#app'), mode: '', G: null, r: null, kit: null, stage: null, flat: Q.has('flat') || !!sessionStorage.getItem('parcrown-plain'), battle: null, q: save.perf ?? 1, slow: 0, n: 0, last: 0,
   dpr() { const s = save.set.quality; return Math.min(devicePixelRatio || 1, s === 'high' ? 2 : s === 'low' ? 1 : LV[this.q][0]); },
   level() { const s = save.set.quality; return s === 'high' ? 2 : s === 'low' ? 0 : LV[this.q][1]; },
-  async gfx() { if (this.G || this.flat) return !this.flat; return this.gp || (this.gp = (async () => { try { const G = await import('./gfx/index.js'); this.r = G.makeRenderer(this.canvas); if (!this.r) throw new Error('no WebGL2'); this.kit = new G.Kit(io); await this.kit.common(); this.stage = new G.Stage(this.r, this.kit); this.G = G; this.fit(); return true; } catch (e) { console.warn('plain view:', e.message); this.flat = true; this.canvas.remove(); this.canvas = h('canvas', { id: 'gl' }); this.home.append(this.canvas); return false; } })()); },
+  async gfx() { if (this.G || this.flat) return !this.flat; return this.gp || (this.gp = (async () => { try { const G = await import('./gfx/index.js'); this.r = G.makeRenderer(this.canvas, (m) => plain(m)); if (!this.r) throw new Error('no WebGL2'); this.kit = new G.Kit(io); await this.kit.common(); this.stage = new G.Stage(this.r, this.kit); this.G = G; this.fit(); return true; } catch (e) { console.warn('plain view:', e.message); this.flat = true; this.canvas.remove(); this.canvas = h('canvas', { id: 'gl' }); this.home.append(this.canvas); return false; } })()); },
   // Puts the drawing surface inside el (or back behind everything) and sizes it.
   put(el) { const p = el || this.home; if (this.canvas.parentNode !== p) p.prepend(this.canvas); this.where = p; this.fit(); },
   fit() { if (this.battle) { this.size(innerWidth, innerHeight); this.battle.resize(); return; } const b = (this.where || this.home).getBoundingClientRect(); if (this.stage && b.width) this.stage.size(b.width, b.height, Math.min(2, Math.max(this.dpr(), this.where !== this.home ? 1.6 : 1))); },
@@ -16,13 +16,16 @@ export const app = {
   // Everything a battle needs, asked for at once.
   async need(arena, cards) { if (!(await this.gfx())) return; const K = this.kit, all = [...new Set([...cards, 'henry', 'xbow', 'lancer', 'bits', ...(cards.includes('trapper') || cards.includes('trap') ? ['trap'] : []), ...(cards.includes('kennel') ? ['hounds'] : [])])]; const [g] = await Promise.all([K.arena(arena), ...all.map((c) => K.unit(c))]); K.ground = g; K.trim?.(all); },
   tick(now) {
-    const dt = Math.min(0.25, (now - this.last) / 1000 || 0.016); this.last = now; try { if (this.battle) this.battle.frame(dt); else if (this.mode === 'stage' && this.stage && !this.flat) this.stage.frame(Math.min(dt, 0.05)); } catch (e) { if (!this.err) { this.err = e; console.error(e); } }
+    const dt = Math.min(0.25, (now - this.last) / 1000 || 0.016); this.last = now; try { if (this.battle) this.battle.frame(dt); else if (this.mode === 'stage' && this.stage && !this.flat) this.stage.frame(Math.min(dt, 0.05)); this.fails = 0; } catch (e) { if (!this.err) { this.err = e; console.error(e); } if (++this.fails > 90 && !this.flat) plain(e.message); }
     // A phone that cannot keep up gets a smaller picture, and remembers it.
     if (this.battle?.live && !document.hidden && save.set.quality === 'auto' && dt < 0.2) { this.n++; this.slow += dt; if (this.slow > 2.2) { const ms = this.slow / this.n * 1000; if (ms > 21.5 && this.q < LV.length - 1) { if (++this.bad > 0) { this.q++; save.perf = this.q; write(); this.battle.v.setQuality?.(this.level()); this.fit(); this.bad = -1; } } else this.bad = -1; this.ms = ms; this.n = this.slow = 0; } }
     requestAnimationFrame((t) => this.tick(t));
   }, bad: -1,
   goto(name, ...a) { return S.then((s) => s[name](this, ...a)); },
 };
+// Starts again with the plain drawing (for this visit only). A match that was on goes on after the reload.
+function plain(m) { console.warn('graphics:', m); if (app.flat) return; app.flat = true; sessionStorage.setItem('parcrown-plain', String(m || 1).slice(0, 300)); write(); location.reload(); }
+addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (app.flat) return; write(); const go = () => { if (!document.hidden) location.reload(); }; document.hidden ? document.addEventListener('visibilitychange', go, { once: true }) : setTimeout(go, 200); }, true);
 const S = import('./app/screens.js');
 export const phone = () => Q.has('play') || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) <= 900);
 const TIPS = ['Lighting the torches', 'Waking King Henry', 'Feeding the hounds', 'Filling the river', 'Counting the crowns', 'Sharpening the spears'];

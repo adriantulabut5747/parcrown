@@ -11,7 +11,10 @@ def ui(p):
     if n.startswith('frame') or n == 'back': im.resize((264, 330), Image.LANCZOS).save(A + f'ui/{n}_s.webp', quality=82, alpha_quality=88, method=6)
 def card(p):  # the painting, and a small one for the hand and lists
     n = os.path.basename(p)[:-4]; im = Image.open(p).convert('RGB'); im.save(A + f'c/{n}.webp', quality=80, method=6); im.resize((208, 260), Image.LANCZOS).save(A + f'c/{n}_s.webp', quality=78, method=6)
-if 'cards' in what: os.makedirs(A + 'c', exist_ok=True); list(T(4).map(card, glob.glob(W + 'cards/done/*.png')))
+BIG = {'vsred': ('vs_red', 720, 86), 'vsblue': ('vs_blue', 720, 86), 'key': ('key', 760, 80), 'keyw': ('hero', 1920, 78)}  # the wide paintings, not cards
+def big(n): o, w, q = BIG[n]; im = Image.open(W + f'cards/done/{n}.png').convert('RGB'); im.resize((w, round(im.size[1] * w / im.size[0])), Image.LANCZOS).save(A + f'ui/{o}.webp', quality=q, method=6)
+if 'cards' in what: os.makedirs(A + 'c', exist_ok=True); list(T(4).map(card, [p for p in glob.glob(W + 'cards/done/*.png') if os.path.basename(p)[:-4] not in BIG]))
+if 'cards' in what or 'big' in what: [big(n) for n in BIG if os.path.exists(W + f'cards/done/{n}.png')]
 if 'units' in what: list(T(4).map(unit, glob.glob(W + 'units/*.bin')))
 if 'fx' in what:
     for n, q in (('fx', 86), ('water', 90)): a = np.array(Image.open(W + f'fx/{n}.png').convert('RGBA')); Image.fromarray(np.concatenate([a[..., :3], np.repeat(a[..., 3:], 3, -1)], 1)).save(A + f'fx/{n}.webp', quality=q, method=6)
