@@ -1,0 +1,1 @@
+var a=55*Math.PI/180,c=90,h=11.8,i=24.6,e=Math.sin(a),p=Math.cos(a),x=60,z=125,A=-.34,u=c*e,E=c*p;function F(T,n,s){let o=n-u,r=s-E,t=-o*e-r*p;return[T/t*c,(o*p-r*e)/t*c]}function I(T,n,s=0){let o=n*p,r=-n*e,t=(s-u)/(o-u);return[T*t,E+t*(r-E)]}export{a,c as b,h as c,i as d,e,p as f,x as g,z as h,A as i,F as j,I as k};

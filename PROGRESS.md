@@ -45,7 +45,21 @@ Card paintings: `TEX=1 node tools/art/posed.mjs names`, `sh tools/art/cardsall.s
 - Extra trial flags: `&give=N` trophies and cards, `&seen=0` shows the new-arena sheet again.
 - Trial pages keep files by fingerprint; a page that was open during a push asks for files that are gone and reloads itself once (`again` in `main.js`).
 
+## Second round (Dec 24, evening), after g10 played it on an Android phone
+Their words: not smooth, cards bad looking, unclear (no squares when dropping), effects bad, movements bad, use outside movement and physics tools.
+- `src/gfx/motion.js`: captured walks and runs (`clips.js`, made by `tools/motion/retarget.py`), spring bones, each joint chasing its pose, bodies thrown as one weight. All for the eye only; `sim.js` never sees it.
+- `tools/motion/topple.py` (Blender, Bullet) makes the falling towers, `src/gfx/topple.js` plays them.
+- `src/gfx/crowd.js`: one draw per kind of unit, bones in a small float picture. `tools/lod.mjs` writes `assets/u/lod.bin`, lighter triangle lists for the field and the shadows: run it after `pack.py units`.
+- `src/gfx/tiles.js`: the squares. They open on `setPick(card)` and follow the finger with `setGhost`.
+- `src/bot.worker.js`: the bot thinks on its own thread. Everything is drawn once before the first card.
+- Cards: `tools/art/herocard.py` paints one big character for each, packed to `assets/k/` (`_s` hand, `_d` spent, `_p` wide picture on the card page).
+- Look at movement in rows of frames, never in one still (`tools/battle.mjs` with several times).
+- What came from outside, with licences: `credits.txt`, linked from Settings.
+- Settings has "Show frame rate": ask for a picture of it when a phone feels slow.
+
 ## State
+Second round done and live, Dec 24, late evening Manila. Next: g10's findings on a phone (frame rate first), sound by ear, balance from real matches.
+First round:
 Finished for a first night (Dec 24, 2:10 PM Manila). Done: rules, 24 cards with models, moves, skills, sounds and paintings; three arenas; all screens; first lesson; bots; online; music; win, loss and draw. Scores and what holds each part back are in RATING.md.
 What to do next, in order: play it on a real phone and fix what that shows (speed, sound, touch); listen to every sound and the music; balance from matches between people; feathers with more relief on the match models (Swiftlets, Parrot). Coats lie in locks (`clump` and `lock` in `mats.py` `fur`, on for Fox, Hounds and Monkeys, off for the Goat, where it looked dirty).
 Not testable where it was built: a real phone, WebGL in a real browser (only a headless renderer with the same code), hearing the sound.

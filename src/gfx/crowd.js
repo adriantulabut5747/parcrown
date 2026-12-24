@@ -17,8 +17,11 @@ export class Crowd {
     this.kinds = new Map(); this.live = 0; this.box = new THREE.Sphere(new THREE.Vector3(), 100);
   }
   kind(name, model, tex) {
-    let K = this.kinds.get(name); if (K) return K; const src = model.geo, g = (inst) => { const q = new THREE.InstancedBufferGeometry(); for (const a of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) q.setAttribute(a, src.attributes[a]); q.setIndex(src.index); q.instanceCount = 0; q.boundingSphere = this.box; return q; };
+    let K = this.kinds.get(name); if (K) return K; const src = model.geo, full = src.index.array, L = this.lods?.[name]; let all = src.index, at = null;
+    if (L) { const n = full.length, a = L[0].length, b = L[1].length, I = new Uint16Array(n + a + b); I.set(full); I.set(L[0], n); I.set(L[1], n + a); all = new THREE.BufferAttribute(I, 1); at = [[0, n], [n, a], [n + a, b]]; } // whole, light and shadow lists behind each other in one buffer
+    const g = (inst) => { const q = new THREE.InstancedBufferGeometry(); for (const a of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) q.setAttribute(a, src.attributes[a]); q.setIndex(all); q.instanceCount = 0; q.boundingSphere = this.box; return q; };
     const solid = this.mesh(g(), unitMaterial(tex, { crowd: 1 }), true), ghost = this.mesh(g(), unitMaterial(tex, { crowd: 1 }), false), pre = this.mesh(g(), new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }), false);
+    if (at) { const put = (m, k) => m.geometry.setDrawRange(at[k][0], at[k][1]); for (const m of [solid, ghost, pre]) put(m, this.fine ? 0 : 1); solid.onBeforeShadow = () => put(solid, 2); solid.onAfterShadow = () => put(solid, this.fine ? 0 : 1); }
     ghost.material.transparent = true; ghost.renderOrder = 3; pre.renderOrder = 2; pre.material.transparent = true; this.scene.add(solid, ghost, pre);
     this.kinds.set(name, K = { name, model, solid, ghost, pre, live: [] }); return K;
   }
