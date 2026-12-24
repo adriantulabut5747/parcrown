@@ -7,7 +7,7 @@ export const UP = new THREE.Vector3(0, CT, -ST), EYE = new THREE.Vector3(0, DIST
 const VERT = `varying vec2 vS; uniform vec4 uView; void main(){ vS=uView.xy+position.xy*uView.zw; gl_Position=vec4(position.xy,1.,1.); }`;
 const FRAG = `
 precision highp float; precision highp sampler2DShadow;
-varying vec2 vS; uniform sampler2D tC, tM, tW; uniform sampler2DShadow tS; uniform mat4 uShM; uniform float uT, uShOn, uWind, uZone, uQ, uFlash, uDark; uniform vec2 uLim; uniform vec3 uDeep, uScat, uSky, uSunC; uniform vec4 uL[4]; uniform vec3 uLC[4]; uniform vec4 uRing; uniform vec3 uZC;
+varying vec2 vS; uniform sampler2D tC, tM, tW; uniform sampler2DShadow tS; uniform mat4 uShM; uniform float uT, uShOn, uWind, uZone, uGrid, uPx, uQ, uFlash, uDark; uniform sampler2D tG; uniform vec3 uDeep, uScat, uSky, uSunC; uniform vec4 uL[4]; uniform vec3 uLC[4]; uniform vec4 uRing; uniform vec3 uZC;
 const float ST=${ST}, CT=${CT}, D=${DIST.toFixed(1)}; const vec3 E=vec3(0.,${EYE.y},${EYE.z});
 vec3 at(vec2 s,float h,out float t){ vec3 P=vec3(s.x,s.y*CT,-s.y*ST); t=(h-E.y)/(P.y-E.y); return E+t*(P-E); }
 float sh(vec3 w){ if(uShOn<.5) return 1.; vec4 c=uShM*vec4(w,1.); vec3 q=c.xyz/c.w; if(any(greaterThan(abs(q.xy-.5),vec2(.495)))) return 1.; q.z-=.0012; vec2 px=vec2(1.1)/vec2(textureSize(tS,0));
@@ -34,8 +34,15 @@ void main(){
   float cl=sin(w.x*.21+uT*.10)*sin(w.z*.17-uT*.07+1.)+.5*sin(w.x*.37-uT*.13+w.z*.29); col*=1.-(1.-ratio)*.34*smoothstep(.15,.95,cl);
   float s=sh(w+vec3(0.,.01,0.)); col*=mix(min(ratio*1.05,1.),1.,s);
   for(int i=0;i<4;i++){ if(uL[i].w>0.){ vec3 q=w-uL[i].xyz; float r=dot(q,q)/(uL[i].w*uL[i].w); if(r<1.) col+=(col*2.6+.03)*uLC[i]*(1.-r)*(1.-r); } }
-  if(uZone>0.&&h<.5){ float lim=w.x<0.?uLim.x:uLim.y, k=smoothstep(lim+.04,lim-.04,w.z)*step(abs(w.x),9.05)*step(-16.2,w.z); float st=.5+.5*smoothstep(.30,.5,abs(fract((w.x+w.z)*.55)-.5)); vec3 r=mix(col*vec3(1.15,.55,.45),vec3(.62,.09,.06),.30*st); col=mix(col,r,k*uZone*.80); float ln=exp(-abs(w.z-lim)*13.)*step(abs(w.x),9.05); col+=vec3(1.,.28,.16)*ln*uZone*.75; }
-  if(uRing.w>0.&&h<.6){ float q=length(w.xz-uRing.xy), r=uRing.z; float ins=smoothstep(r,r-.06,q); col=mix(col,col*(.75+uZC*.9)+uZC*.05,ins*uRing.w*.55*(.35+.65*smoothstep(r*.2,r,q))); col+=uZC*uRing.w*(exp(-abs(q-r)*18.)*.9+exp(-abs(q-r)*4.)*.18); }
+  if(uGrid>0.&&h<.6&&abs(w.x)<9.&&abs(w.z)<16.){
+    vec2 g=w.xz+vec2(9.,16.), id=floor(g), f=g-id-.5, q=abs(f); vec4 k=texture2D(tG,(id+.5)/vec2(18.,32.)); float a=uPx, sd=length(max(q-.335,0.))-.105, tile=smoothstep(a,-a,sd), rim=smoothstep(a*1.6,a*.2,abs(sd+a)), ch=mod(id.x+id.y,2.);
+    if(uZone>0.){ float il=uZone*(1.-k.r); vec3 dk=mix(vec3(dot(col,vec3(.3,.5,.2))),col,.45)*vec3(.62,.36,.33)+vec3(.030,.004,.004); dk+=vec3(.10,.012,.010)*rim; col=mix(col,dk,il*.60);
+      float le=k.r*uZone; vec3 lt=col*(1.16+.16*ch)+vec3(.030,.042,.055)*(.6+.8*ch); col=mix(col,mix(col*.93,lt,tile),le); col+=vec3(.16,.20,.25)*rim*le*.55;
+      vec2 n=vec2(texture2D(tG,(id+vec2(sign(f.x),0.)+.5)/vec2(18.,32.)).r,texture2D(tG,(id+vec2(0.,sign(f.y))+.5)/vec2(18.,32.)).r); vec2 bd=step(n,vec2(.4))*step(.4,k.r)*(smoothstep(a*4.2,a*2.6,.5-q)+.30*exp(-(.5-q)*9.)); col+=vec3(.55,.80,1.)*max(bd.x,bd.y)*le*.85; }
+    if(k.g>.004){ float z=k.g, sq=smoothstep(a,-a,max(q.x,q.y)-.47*min(1.,z*1.5+.12)); col=mix(col,uZC*(.55+.45*z)+col*.35,sq*z*.62); col+=uZC*rim*z*.75; }
+    vec2 rp=k.ba; if(rp.x+rp.y>.004){ float z=max(rp.x,rp.y), sq=smoothstep(a,-a,max(q.x,q.y)-.49*min(1.,z*1.35)); vec3 tc=rp.x>=rp.y?vec3(.16,.50,1.):vec3(1.,.20,.10); col=mix(col,tc*1.05+vec3(.22)*z*z,sq*z*.74); }
+  }
+  if(uRing.w>0.&&h<.6){ float q=length(w.xz-uRing.xy), r=uRing.z, an=atan(w.z-uRing.y,w.x-uRing.x), dash=smoothstep(.0,.10,abs(fract(an*floor(r*3.6+4.)/3.14159*.5+uT*.12)-.5)-.13); float ins=smoothstep(r,r-.06,q); col=mix(col,col*(.85+uZC*.45)+uZC*.03,ins*uRing.w*.40*smoothstep(r*.45,r,q)); col+=uZC*uRing.w*(smoothstep(uPx*2.4,uPx*1.2,abs(q-r))*(.35+.65*dash)*1.0+exp(-abs(q-r)*5.)*.12); }
   col=mix(col,vec3(.75,.85,1.)*(.10+col*1.6),uFlash); col*=uDark; vec2 v=vS/vec2(11.,23.5); col*=1.-.30*smoothstep(.72,1.25,length(v));
   gl_FragColor=vec4(mix(col*12.92,1.055*pow(max(col,vec3(1e-5)),vec3(.41666))-.055,step(.0031308,col)),1.);
   float zc=t*D; gl_FragDepth=clamp(.5+.5*(${((FAR + NEAR) / (FAR - NEAR)).toFixed(7)}-${(2 * FAR * NEAR / (FAR - NEAR)).toFixed(5)}/zc),0.,1.);
@@ -48,8 +55,8 @@ export class Ground {
     this.tC = new THREE.DataTexture(rgba, W, H, THREE.RGBAFormat); this.tC.colorSpace = THREE.SRGBColorSpace; this.tC.minFilter = this.tC.magFilter = THREE.LinearFilter; this.tC.generateMipmaps = false; this.tC.needsUpdate = true;
     this.mw = px.m0.width >> 1; this.mh = px.m0.height; this.mask = this.packMask(px.m0); this.tM = new THREE.DataTexture(this.mask, this.mw, this.mh, THREE.RGFormat); this.tM.minFilter = this.tM.magFilter = THREE.LinearFilter; this.tM.needsUpdate = true;
     this.tW = new THREE.DataTexture(new Uint8Array(water.data.buffer.slice(water.data.byteOffset, water.data.byteOffset + water.data.byteLength)), water.width, water.height, THREE.RGBAFormat); this.tW.wrapS = this.tW.wrapT = THREE.RepeatWrapping; this.tW.generateMipmaps = true; this.tW.minFilter = THREE.LinearMipmapLinearFilter; this.tW.magFilter = THREE.LinearFilter; this.tW.needsUpdate = true;
-    const V = (a) => new THREE.Vector3(...a), u = this.u = { tC: { value: this.tC }, tM: { value: this.tM }, tW: { value: this.tW }, tS: { value: null }, uShM: { value: new THREE.Matrix4() }, uShOn: { value: 0 }, uT: { value: 0 }, uWind: { value: 1 }, uZone: { value: 0 }, uQ: { value: 1 }, uFlash: { value: 0 }, uDark: { value: 1 }, uLim: { value: new THREE.Vector2(1.5, 1.5) }, uDeep: { value: V(look.deep) }, uScat: { value: V(look.scat) }, uSky: { value: V(look.sky) }, uSunC: { value: V(look.sun) }, uView: { value: new THREE.Vector4(0, 0, FW, FV) }, uL: { value: [0, 0, 0, 0].map(() => new THREE.Vector4()) }, uLC: { value: [0, 0, 0, 0].map(() => new THREE.Vector3()) }, uRing: { value: new THREE.Vector4() }, uZC: { value: new THREE.Vector3(1, 1, 1) } };
-    this.mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, depthFunc: THREE.AlwaysDepth, depthWrite: true, toneMapped: false })); this.mesh.frustumCulled = false; this.mesh.renderOrder = -100; this.states = [0, 0, 0, 0, 0, 0]; this.patch = {};
+    const V = (a) => new THREE.Vector3(...a), u = this.u = { tC: { value: this.tC }, tM: { value: this.tM }, tW: { value: this.tW }, tS: { value: null }, uShM: { value: new THREE.Matrix4() }, uShOn: { value: 0 }, uT: { value: 0 }, uWind: { value: 1 }, uZone: { value: 0 }, uQ: { value: 1 }, uFlash: { value: 0 }, uDark: { value: 1 }, tG: { value: null }, uGrid: { value: 0 }, uPx: { value: 0.03 }, uDeep: { value: V(look.deep) }, uScat: { value: V(look.scat) }, uSky: { value: V(look.sky) }, uSunC: { value: V(look.sun) }, uView: { value: new THREE.Vector4(0, 0, FW, FV) }, uL: { value: [0, 0, 0, 0].map(() => new THREE.Vector4()) }, uLC: { value: [0, 0, 0, 0].map(() => new THREE.Vector3()) }, uRing: { value: new THREE.Vector4() }, uZC: { value: new THREE.Vector3(1, 1, 1) } };
+    this.mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, depthFunc: THREE.AlwaysDepth, depthWrite: true, toneMapped: false })); this.mesh.frustumCulled = false; this.mesh.renderOrder = -100; this.states = [0, 0, 0, 0, 0, 0]; this.patch = {}; this.ready = {};
   }
   pack(c, h, x0 = 0, y0 = 0, w = c.width, ht = c.height) { const o = new Uint8Array(w * ht * 4), a = c.data, b = h.data, W = c.width, H = c.height; for (let y = 0; y < ht; y++) { const sy = H - 1 - (y0 + y); let i = (sy * W + x0) * 4, j = y * w * 4; for (let x = 0; x < w; x++, i += 4, j += 4) { o[j] = a[i]; o[j + 1] = a[i + 1]; o[j + 2] = a[i + 2]; o[j + 3] = b[i]; } } return o; }
   packMask(m, x0 = 0, y0 = 0, w = m.width >> 1, h = m.height) { const o = new Uint8Array(w * h * 2), W = m.width, k = W >> 1, d = m.data; for (let y = 0; y < h; y++) { const s = (m.height - 1 - y0 - y) * W; for (let x = 0; x < w; x++) { const j = (y * w + x) * 2; o[j] = d[(s + x0 + x) * 4]; o[j + 1] = d[(s + k + x0 + x) * 4]; } } return o; }
@@ -60,18 +67,23 @@ export class Ground {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const e = Math.min(x, y, w - 1 - x, h - 1 - y); if (e >= F) { x = Math.max(x, w - 1 - F); continue; } let k = e / F; k = k * k * (3 - 2 * k); const j = (y * w + x) * n, b = ((y0 + y) * W + x0 + x) * n; for (let c = 0; c < n; c++) o[j + c] = base[b + c] + (o[j + c] - base[b + c]) * k + 0.5; } return o;
   }
   // Towers' pieces overlap (the king's shadow lies across a side tower's grass), so each spot takes the piece that changed it most.
-  blend(i, base, W, n, X, Y, w, h, key) {
-    const o = new Uint8Array(w * h * n), P = []; this.states.forEach((q, k) => { const p = q && this.patch[q + '_' + k]; if (p) P.push(key === 'c' ? [p.c, p.x, p.y, p.w, p.h] : [p.m, p.mx, p.my, p.mw, p.mh]); });
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  *blend(st, base, W, n, X, Y, w, h, key) {
+    const o = new Uint8Array(w * h * n), P = []; st.forEach((q, k) => { const p = q && this.patch[q + '_' + k]; if (p) P.push(key === 'c' ? [p.c, p.x, p.y, p.w, p.h] : [p.m, p.mx, p.my, p.mw, p.mh]); });
+    for (let y = 0; y < h; y++) { if ((y & 3) === 3) yield; for (let x = 0; x < w; x++) {
       const b = ((Y + y) * W + X + x) * n, t = (y * w + x) * n; let best = -1, src = base, at = b;
       for (const p of P) { const u = X + x - p[1], v = Y + y - p[2]; if (u < 0 || v < 0 || u >= p[3] || v >= p[4]) continue; const a = (v * p[3] + u) * n, d = p[0]; let e = 0; for (let c = 0; c < n; c++) e += Math.abs(d[a + c] - base[b + c]); if (e > best) { best = e; src = d; at = a; } }
       for (let c = 0; c < n; c++) o[t + c] = src[at + c];
-    } return o;
+    } } return o;
+  }
+  *piece(i, q) { const p = this.patch[q + '_' + i], st = this.states.slice(); st[i] = q; const key = i + ':' + st.join(''); if (!p || this.ready[key]) return this.ready[key]; const c = yield* this.blend(st, this.tC.image.data, this.W, 4, p.x, p.y, p.w, p.h, 'c'), m = yield* this.blend(st, this.mask, this.mw, 2, p.mx, p.my, p.mw, p.mh, 'm'); return (this.ready[key] = { c, m }); }
+  // Mixes the pictures of what may fall next a little at a time, so nothing has to be mixed the moment it does.
+  prep(ms) {
+    const end = performance.now() + ms; do { if (!this.job) { const now = this.states.join(''); if (this.done === now) return false; if (this.for !== now) { this.for = now; this.ready = {}; this.todo = []; for (const d of [1, 2]) for (let i = 0; i < 6; i++) if (this.states[i] + d <= 2 && this.patch[this.states[i] + d + '_' + i]) this.todo.push([i, this.states[i] + d]); } const n = this.todo.shift(); if (!n) { this.done = now; return false; } this.job = this.piece(...n); } if (this.job.next().done) this.job = null; } while (performance.now() < end); return true;
   }
   setTower(r, i, q) {
-    const p = this.patch[q + '_' + i]; if (!p || this.states[i] === q) return false; this.states[i] = q;
+    const p = this.patch[q + '_' + i]; if (!p || this.states[i] === q) return false; const g = this.piece(i, q); let n = g.next(); while (!n.done) n = g.next(); const o = n.value; this.states[i] = q; this.job = null;
     const put = (d, w, h, f, t, x, y, srgb) => { const s = new THREE.DataTexture(d, w, h, f); if (srgb) s.colorSpace = THREE.SRGBColorSpace; s.needsUpdate = true; r.copyTextureToTexture(s, t, null, new THREE.Vector2(x, y)); s.dispose(); };
-    put(this.blend(i, this.tC.image.data, this.W, 4, p.x, p.y, p.w, p.h, 'c'), p.w, p.h, THREE.RGBAFormat, this.tC, p.x, p.y, true); put(this.blend(i, this.mask, this.mw, 2, p.mx, p.my, p.mw, p.mh, 'm'), p.mw, p.mh, THREE.RGFormat, this.tM, p.mx, p.my); return true;
+    put(o.c, p.w, p.h, THREE.RGBAFormat, this.tC, p.x, p.y, true); put(o.m, p.mw, p.mh, THREE.RGFormat, this.tM, p.mx, p.my); return true;
   }
   sunAt(x, z) { const [sx, sy] = project(x, 0, z), u = Math.min(this.mw - 1, Math.max(0, ((sx / FW + 1) / 2 * this.mw) | 0)), v = Math.min(this.mh - 1, Math.max(0, ((sy / FV + 1) / 2 * this.mh) | 0)); const k = this.mask[(v * this.mw + u) * 2] / 255; return Math.min(1, Math.max(0.12, 1.5 - k * 1.45)); }
   dispose() { this.tC.dispose(); this.tM.dispose(); this.tW.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }

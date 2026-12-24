@@ -1,18 +1,20 @@
 // One battle on the screen: the hand of cards, the Ink, the clock, the thumb, and the beat both sides step to.
-import { h, clear, mmss, wait } from './dom.js'; import { url } from './files.js'; import { CARDS, TPS } from '../cards.js'; import { INK, INK_MAX, T_DOUBLE, T_END, T_OVER, W, H, canPlay, inkRate, placeAt, step, towerOf } from '../sim.js';
-import { cardEl, icon, sheet, btn } from './ui.js'; import { sfx, music, buzz } from './audio.js'; import { save } from './save.js';
+import { h, clear, mmss, wait } from './dom.js'; import { url } from './files.js'; import { CARDS, TPS } from '../cards.js'; import { INK, INK_MAX, T_DOUBLE, T_END, T_OVER, W, H, canPlay, inkRate, step, towerOf } from '../sim.js';
+import { cardEl, icon, sheet, btn } from './ui.js'; import { nearestTile } from '../tilemap.js'; import { sfx, music, buzz } from './audio.js'; import { save } from './save.js';
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 // Cards played on this phone, and by its bots, land on the next step.
+import { Bot } from '../bot.js';
 export class Local {
-  constructor(bots) { this.q = []; this.bots = bots; } push(c) { this.q.push(c); } take() { const q = this.q; this.q = []; return q; }
-  after(S) { for (const b of this.bots) { const c = b.tick(S); if (c) this.q.push(...[c].flat()); } }
+  // o: { battle, bots: [{ level, team, seed }], past, tick }. The bots think in a worker where there is one, otherwise here in small bites.
+  constructor(o) { this.q = []; this.last = []; this.o = o; this.bots = Array.isArray(o) ? o : null; if (this.bots) return; try { if (typeof BOT === 'undefined' || !window.Worker) throw 0; const w = this.w = new Worker(new URL(BOT, document.baseURI)); w.onmessage = ({ data: m }) => { if (m.lost) this.home(); else this.q.push(...m.c); }; w.onerror = (e) => { e.preventDefault?.(); this.home(); }; w.postMessage({ init: o }); } catch { this.home(); } }
+  home() { this.w?.terminate(); this.w = null; if (!this.bots) this.bots = this.o.bots.map((b) => new Bot(b.level, b.team, b.seed)); }
+  push(c) { this.q.push(c); } take() { const q = this.q; this.q = []; this.last = q; return q; }
+  after(S) { if (this.w) { this.w.postMessage({ t: [[S.tick - 1, this.last]] }); return; } for (const b of this.bots) { const c = b.tick(S, 18); if (c) this.q.push(...[c].flat()); } }
+  close() { this.w?.terminate(); this.w = null; }
 }
-// The nearest place a card may really go, so a thumb never misses.
-export function nearest(S, t, c, x, y) {
-  let p = placeAt(S, t, c, x, y); if (p) return p; const s = t ? 1 : -1; for (let k = 1; k < 60 && !p; k++) { const yy = y + s * k * 0.5; if (yy < 0 || yy > H) break; p = placeAt(S, t, c, x, yy); if (p) return p; }
-  for (let r = 0.5; r < 5; r += 0.5) for (let a = 0; a < 12; a++) { p = placeAt(S, t, c, clamp(x + Math.cos(a * 0.5236) * r, 0.5, W - 0.5), y + Math.sin(a * 0.5236) * r); if (p) return p; } return null;
-}
+// The nearest square a card may really go on, so a thumb never misses.
+export const nearest = nearestTile;
 
 export class Battle {
   constructor(app, o) {
@@ -26,8 +28,8 @@ export class Battle {
     this.tray = h('div.tray', this.nextEl, h('small.nextl', 'Next'), this.slots, this.tube, this.rate);
     this.clock = h('b.t', '3:00'); this.crR = h('b', '0'); this.crB = h('b', '0'); this.crRi = h('img', { src: url('ui/crown_none.webp'), alt: '' }); this.crBi = h('img', { src: url('ui/crown_none.webp'), alt: '' });
     this.head = h('div.hud', h('div.foe', h('span.lvl', String(foe.lv || 1)), h('span.who', h('b', foe.name || 'Rival'), h('small', foe.sub || ''))), h('div.clock', h('span.cr', this.crRi, this.crR), this.clock, h('span.cr', this.crB, this.crBi)), h('button.round.mini', { 'aria-label': 'Menu', onclick: () => this.menu() }, icon('gear')));
-    this.hps = [0, 1, 2, 3, 4, 5].map((i) => h('span.hp', { class: 'hp' })); this.call = h('div.call'); this.tip = h('div.tip'); this.fly = h('div.fly'); this.pad = h('div.pad'); this.banner = h('div.weak', 'Waiting for the other phone');
-    this.el = h('div.battle', this.pad, h('div.hps', this.hps), this.call, this.banner, this.head, this.tip, this.tray, this.fly);
+    this.hps = [0, 1, 2, 3, 4, 5].map((i) => h('span.hp', { class: 'hp' })); this.call = h('div.call'); this.tip = h('div.tip'); this.fly = h('div.fly'); this.pad = h('div.pad'); this.tag = h('div.tag', h('b'), h('small')); this.banner = h('div.weak', 'Waiting for the other phone');
+    this.el = h('div.battle', this.pad, h('div.hps', this.hps), this.call, this.banner, this.head, this.tag, this.tip, this.tray, this.fly);
     this.pad.addEventListener('pointerdown', (e) => this.padDown(e)); this.slots.forEach((s, i) => s.addEventListener('pointerdown', (e) => this.slotDown(e, i))); this.mv = (e) => this.move(e); this.up = (e) => this.release(e); this.no = () => this.cancel();
     window.addEventListener('pointermove', this.mv, { passive: false }); window.addEventListener('pointerup', this.up); window.addEventListener('pointercancel', this.no);
   }
@@ -43,7 +45,7 @@ export class Battle {
       while (this.acc >= T) { if (S.over && S.tick - S.over > 60) { this.acc = 0; break; } const c = this.drv.take(S.tick); if (!c) { this.acc = T; this.stall += dt; break; } this.stall = 0; step(S, c); this.drv.after?.(S); v.sync(S); this.acc -= T; if (++n > 7 && !this.drv.behind?.(S.tick)) { this.acc = 0; break; } if (n > 160) break; this.after?.(S); }
       if (n) { this.hand(); this.hud(); } this.banner.classList.toggle('on', !S.over && (this.stall > 0.9 || !!this.drv.note)); if (this.drv.note) this.banner.textContent = this.drv.note; else if (this.stall > 0.9) this.banner.textContent = 'Waiting for the other phone';
     }
-    this.ink(dt); this.later(); v.ghostFrame(dt); v.frame(Math.min(dt, 0.05) * slow, clamp(this.acc * TPS, 0, 1));
+    this.ink(dt); this.later(); this.label(); v.ghostFrame(dt); v.frame(Math.min(dt, 0.05) * slow, clamp(this.acc * TPS, 0, 1));
   }
   // ---- The hand.
   hand(first) {
@@ -86,6 +88,8 @@ export class Battle {
     const over = d.tap ? e.clientY < this.trayTop + 20 : e.clientY < this.trayTop + 6, el = this.slots[d.i].firstChild; if (over !== d.on) { d.on = over; this.slots[d.i].classList.toggle('away', over && !d.tap); if (!over) this.v.setGhost(null); } if (over) this.aim(e.clientX, e.clientY, d.tap ? 0 : this.lift); else if (!d.tap && el) { el.style.transition = 'none'; el.style.transform = `translate(${dx}px,${dy}px) scale(1.06)`; }
   }
   aim(px, py, up) { const c = this.hands[this.sel], f = this.v.toField(px, py - up); if (!c) return; const p = nearest(this.S, this.me, c, clamp(f.x, 0.5, W - 0.5), clamp(f.y, 0.5, H - 0.5)); this.spot = p; const at = p || f; this.v.setGhost({ card: c, x: at.x, y: at.y, ok: !!p }); const k = `${Math.round(at.x)},${Math.round(at.y)}`; if (k !== this.tick) { this.tick = k; } }
+  // The card's name over the place it will land, so it is clear what is in the hand and whether it may go there.
+  label() { const g = this.v.gat, T = this.tag; if (!g) { if (this.tagOn) { this.tagOn = null; T.classList.remove('on'); } return; } const C = CARDS[g.card], k = g.card + g.ok; if (this.tagOn !== k) { this.tagOn = k; T.firstChild.textContent = C.name; T.lastChild.textContent = !g.ok ? 'Not here' : C.type === 'spell' ? '' : C.n > 1 ? `${C.n} troops` : C.type === 'building' ? 'Building' : ''; T.classList.toggle('bad', !g.ok); T.classList.add('on'); } const [x, y] = this.v.toScreen(g.x, 0, g.z), hw = 62; T.style.transform = `translate(${clamp(x, hw, innerWidth - hw).toFixed(1)}px,${Math.max(70, y - (C.type === 'spell' ? 0.8 + (C.radius || 1) : 4.2) * innerWidth / (2 * this.v.now.hw)).toFixed(1)}px) translate(-50%,-100%)`; }
   release(e) {
     const d = this.drag; if (!d || e.pointerId !== d.id) return; this.drag = null; const s = this.slots[d.i], el = s.firstChild; if (el) { el.style.transition = ''; el.style.transform = ''; }
     if (d.on) { const p = this.spot; if (p) { this.commit(d.i, p); return; } s.classList.remove('away'); this.v.setGhost(null); sfx('no'); this.select(-1); return; }

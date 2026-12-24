@@ -44,6 +44,17 @@ export const world = {
   uWet: { value: 0 }, uDeep: { value: new THREE.Vector3(1.15, 0.42, 0.5) }, uScat: { value: new THREE.Vector3(0.02, 0.085, 0.07) }, // the river, over whatever stands below its surface
 };
 // Per unit uniforms: team colour, hit flash, frozen, dissolve, fade, shade of the ground it stands on.
+const CROWD = `flat varying vec4 cA, cB, cC, cD, cE;
+#define uTeam cA.rgb
+#define uFlash cA.a
+#define uTint cB
+#define uGain cC
+#define uDis cD.x
+#define uSun cD.y
+#define uGhost cD.z
+#define uGlow cD.w
+#define uFlashCol cE.rgb
+`; // the same numbers, read from the unit's own row when a whole kind is drawn at once
 export function unitMaterial(tex, opts = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex.a, normalMap: tex.b, roughness: 1, metalness: 1, envMapIntensity: 1, side: opts.double ? THREE.DoubleSide : THREE.FrontSide });
   const u = m.userData.u = { uTeam: { value: new THREE.Color('#3f86ff') }, uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color(1, 1, 1) }, uDis: { value: 0 }, uDisCol: { value: new THREE.Color(1, 0.6, 0.2) }, uTint: { value: new THREE.Vector4(1, 1, 1, 0) }, uSun: { value: 1 }, uGhost: { value: 0 }, uGlow: { value: 1 }, uGain: { value: new THREE.Vector4(1, 1, 1, .05) } };
@@ -51,7 +62,7 @@ export function unitMaterial(tex, opts = {}) {
     Object.assign(s.uniforms, u, world);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform vec3 uTeam, uFlashCol, uDisCol, uRim, uRimDir, uDeep, uScat; uniform float uWet; uniform vec4 uTint, uGain; uniform float uFlash, uDis, uSun, uGhost, uGlow, uTime; float gTeam; vec4 gB; float gGlow;
+${opts.crowd ? CROWD : 'uniform vec3 uTeam, uFlashCol; uniform vec4 uTint, uGain; uniform float uFlash, uDis, uSun, uGhost, uGlow;'} uniform vec3 uDisCol, uRim, uRimDir, uDeep, uScat; uniform float uWet, uTime; float gTeam; vec4 gB; float gGlow;
 float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}`)
       .replace('#include <map_fragment>', `vec4 tA=texture2D(map,vMapUv); gTeam=tA.a; gB=texture2D(normalMap,vNormalMapUv);
 diffuseColor.rgb=mix(tA.rgb*uGain.rgb, uTeam*(tA.r*1.55), gTeam);
@@ -69,7 +80,7 @@ totalEmissiveRadiance=mix(totalEmissiveRadiance,uFlashCol*1.1,uFlash); diffuseCo
 if(uDis>0.) totalEmissiveRadiance+=uDisCol*3.*smoothstep(uDis+.09,uDis,disN);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 reflectedLight.directDiffuse*=uSun; reflectedLight.directSpecular*=uSun;`)
-      .replace('#include <opaque_fragment>', `if(uGhost>0.){ vec3 vd=normalize(vViewPosition); float fr=pow(1.-clamp(dot(normal,vd),0.,1.),1.5); outgoingLight=mix(outgoingLight,uTeam*(.75+1.7*fr),.26+.4*fr); diffuseColor.a=uGhost*(.84+.16*fr);}
+      .replace('#include <opaque_fragment>', `if(uGhost>0.){ vec3 vd=normalize(vViewPosition); float fr=pow(1.-clamp(dot(normal,vd),0.,1.),2.2); outgoingLight=mix(outgoingLight*1.15,uTeam*(1.1+1.7*fr),.06+.8*fr); diffuseColor.a=uGhost*(.86+.14*fr);}
 if(uWet>0.){ vec3 vq=-vViewPosition-viewMatrix[3].xyz; float wy=dot(viewMatrix[1].xyz,vq), wz=dot(viewMatrix[2].xyz,vq), wx=dot(viewMatrix[0].xyz,vq), dd=${WATER.toFixed(3)}-wy+sin(wx*5.+uTime*2.6)*.018+sin(wz*7.-uTime*2.1+wx*3.)*.016;
   if(abs(wz)<1.62&&dd>0.){ outgoingLight=outgoingLight*exp(-uDeep*dd*3.4)*(1.-.25*smoothstep(0.,.3,dd))+uScat*(1.-exp(-dd*3.2)); outgoingLight=mix(outgoingLight,vec3(.72,.84,.82),smoothstep(1.9,.5,dd/max(fwidth(dd),1e-4))*.7*step(dd,.09)); } else if(abs(wz)<1.62&&dd>-.10) outgoingLight*=.62+.38*smoothstep(0.,-.10,dd); }
 #include <opaque_fragment>`);

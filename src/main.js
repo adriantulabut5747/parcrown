@@ -3,7 +3,7 @@ import { $, h, clear, wait } from './app/dom.js'; import { io, url, has, going, 
 import { unlock, music, sfx, buzz } from './app/audio.js'; import { FlatView } from './app/flat.js'; import { Battle } from './app/battle.js'; import { createBattle } from './sim.js'; import { desk } from './app/desk.js';
 const Q = new URLSearchParams(location.search), LV = [[2, 2], [1.6, 2], [1.3, 1], [1, 1], [0.8, 0]];
 export const app = {
-  canvas: $('#gl'), home: $('#back'), root: $('#app'), mode: '', G: null, r: null, kit: null, stage: null, flat: Q.has('flat') || !!sessionStorage.getItem('parcrown-plain'), battle: null, q: save.perf ?? 1, slow: 0, n: 0, last: 0,
+  canvas: $('#gl'), home: $('#back'), root: $('#app'), mode: '', G: null, r: null, kit: null, stage: null, flat: Q.has('flat') || !!sessionStorage.getItem('parcrown-plain'), battle: null, q: save.perf2 ?? 1, slow: 0, n: 0, last: 0,
   dpr() { const s = save.set.quality; return Math.min(devicePixelRatio || 1, s === 'high' ? 2 : s === 'low' ? 1 : LV[this.q][0]); },
   level() { const s = save.set.quality; return s === 'high' ? 2 : s === 'low' ? 0 : LV[this.q][1]; },
   async gfx() { if (this.G || this.flat) return !this.flat; return this.gp || (this.gp = (async () => { try { const G = await import('./gfx/index.js').catch(again); this.r = G.makeRenderer(this.canvas, (m) => plain(m)); if (!this.r) throw new Error('no WebGL2'); this.kit = new G.Kit(io); await this.kit.common(); this.stage = new G.Stage(this.r, this.kit); this.G = G; this.fit(); return true; } catch (e) { console.warn('plain view:', e.message); this.flat = true; this.canvas.remove(); this.canvas = h('canvas', { id: 'gl' }); this.home.append(this.canvas); return false; } })()); },
@@ -15,15 +15,22 @@ export const app = {
   makeView(o) { if (this.flat || !this.G) return new FlatView(this.canvas, o); return new this.G.BattleView(this.r, this.kit, { ...o, quality: this.level() }); },
   // Everything a battle needs, asked for at once.
   async need(arena, cards) { if (!(await this.gfx())) return; const K = this.kit, all = [...new Set([...cards, 'henry', 'xbow', 'lancer', 'bits', ...(cards.includes('trapper') || cards.includes('trap') ? ['trap'] : []), ...(cards.includes('kennel') ? ['hounds'] : [])])]; const [g] = await Promise.all([K.arena(arena), ...all.map((c) => K.unit(c))]); K.ground = g; K.trim?.(all); },
+  // The opening of a match times a few busy frames, so the first second is already drawn at a size this phone can hold.
+  suit(ms) { this.first = ms; if (save.set.quality !== 'auto' || save.perf2 !== undefined) return; const q = ms < 5 ? 0 : ms < 11 ? 1 : ms < 17 ? 2 : ms < 26 ? 3 : 4; if (q !== this.q) { this.q = q; this.battle?.v.setQuality?.(this.level()); this.fit(); } },
+  // Frames are paced to the screen: time goes forward in whole refreshes, so motion is even, and a 120 Hz screen is drawn at a steady 60.
   tick(now) {
-    const dt = Math.min(0.25, (now - this.last) / 1000 || 0.016); this.last = now; try { if (this.battle) this.battle.frame(dt); else if (this.mode === 'stage' && this.stage && !this.flat) this.stage.frame(Math.min(dt, 0.05)); this.fails = 0; } catch (e) { if (!this.err) { this.err = e; console.error(e); } if (++this.fails > 90 && !this.flat) plain(e.message); }
+    requestAnimationFrame((t) => this.tick(t)); const raw = (now - this.last) / 1000; if (this.busy) { this.last = now; return; }
+    if (raw > 0.004 && raw < 0.05) { const H = this.hz; H.push(now - (this.prev ?? now)); if (H.length > 40) { const q = H.slice().sort((a, b) => a - b), m = q[10]; if (m > 5 && m < 18) this.ref = this.ref ? this.ref + (m - this.ref) * 0.5 : m; H.length = 0; } } this.prev = now; const ref = this.ref || 16.67, div = this.battle && ref < 10 ? 2 : 1; if (div > 1 && now - this.last < ref * 1.5) return;
+    let dt = Math.min(0.25, raw || 0.016); this.last = now; const f = ref * div / 1000, k = Math.max(1, Math.round(dt / f)); this.owe = (this.owe || 0) + dt - k * f; if (k < 5 && Math.abs(this.owe) < f * 0.6) dt = k * f; else { dt = Math.max(0.001, k * f + this.owe); this.owe = 0; }
+    try { if (this.battle) this.battle.frame(dt); else if (this.mode === 'stage' && this.stage && !this.flat) this.stage.frame(Math.min(dt, 0.05)); this.fails = 0; } catch (e) { if (!this.err) { this.err = e; console.error(e); } if (++this.fails > 90 && !this.flat) plain(e.message); }
     // A phone that cannot keep up gets a smaller picture, and remembers it.
-    if (this.battle?.live && !document.hidden && save.set.quality === 'auto' && dt < 0.2) { this.n++; this.slow += dt; if (this.slow > 2.2) { const ms = this.slow / this.n * 1000; const to = (q) => { this.q = q; save.perf = q; write(); this.battle.v.setQuality?.(this.level()); this.fit(); this.bad = -1; };
+    if (this.battle?.live && !document.hidden && raw < 0.2) { this.n++; this.slow += raw; if (raw > f * 1.6) this.late++; if (this.slow > 1.4) { const ms = this.slow / this.n * 1000, aim = f * 1000; this.show2?.(ms, aim); if (save.set.quality === 'auto') { const to = (q) => { this.q = q; save.perf2 = q; write(); this.battle.v.setQuality?.(this.level()); this.fit(); this.bad = -1; };
       // Two steps down and still exactly 30 a second: the phone is holding it there (battery saver), so the good picture comes back.
       if (this.was && this.q >= this.was.q + 2 && Math.abs(ms - 33.3) < 1.6 && ms > this.was.ms * 0.95) { to(this.was.q); this.held = true; }
-      else if (ms > (this.held ? 38 : 21.5) && this.q < LV.length - 1) { if (++this.bad > 0) { this.was ||= { q: this.q, ms }; to(this.q + 1); } } else { this.bad = -1; if (ms < 20) this.was = null; } this.ms = ms; this.n = this.slow = 0; } }
-    requestAnimationFrame((t) => this.tick(t));
-  }, bad: -1,
+      else if (ms > (this.held ? 38 : aim * 1.18) && this.q < LV.length - 1) { if (++this.bad > 0) { this.was ||= { q: this.q, ms }; to(Math.min(LV.length - 1, this.q + (ms > aim * 1.7 && !this.was.two ? (this.was.two = 2) : 1))); } } else { this.bad = -1; if (ms < aim * 1.1) this.was = null; } } this.ms = ms; this.n = this.slow = this.late = 0; } }
+  }, bad: -1, hz: [], late: 0,
+  // Asked for in the settings: how fast it really runs on this phone, and with which picture.
+  show2(ms, aim) { if (!save.set.fps) { this.fpsEl?.remove(); this.fpsEl = null; return; } const e = this.fpsEl ||= h('div.fps'); if (!e.parentNode) document.body.append(e); e.textContent = `${Math.round(1000 / ms)} of ${Math.round(1000 / aim)} fps, ${this.flat ? 'plain picture' : '3D, step ' + (this.q + 1) + ' of 5'}${this.late ? `, ${this.late} late` : ''}`; },
   goto(name, ...a) { return S.then((s) => s[name](this, ...a)); },
 };
 // Starts again with the plain drawing (for this visit only). A match that was on goes on after the reload.

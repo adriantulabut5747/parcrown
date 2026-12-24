@@ -4,7 +4,7 @@ const D = Math.PI / 180, { sin, cos, max, min, abs, exp, PI } = Math, TAU = PI *
 const ss = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
 export const SCALE = { moss: 1.55, monkeys: 1.45, swifts: 1.7, fox: 1.5, hounds: 1.4, parrot: 1.75, croc: 1.45, goat: 1.6, snapper: 1.18, tortoise: 1.55, trapper: 1.5, masked: 1.42, fans: 1.45, shields: 1.45, kennel: 1.55, sergeant: 1.55, watch: 1.12, cog: 1.35, furnace: 1.12, xbow: 1.32, lancer: 1.32, henry: 1.62, trap: 1.25, boulder: 1.1, shark: 1.5 };
-for (const k in SCALE) if (!['watch', 'cog', 'furnace', 'xbow', 'lancer', 'henry', 'trap', 'boulder', 'shark'].includes(k)) SCALE[k] *= k === 'snapper' ? 1.1 : 1.25;
+for (const k in SCALE) if (!['watch', 'cog', 'furnace', 'xbow', 'lancer', 'henry', 'trap', 'boulder', 'shark'].includes(k)) SCALE[k] *= k === 'snapper' ? 1.2 : 1.44; // big enough to read at arm's length on a phone
 export const FLY = { swifts: 1.45, parrot: 1.75 };
 const KIND = { moss: 'moss', tortoise: 'turtle', snapper: 'turtle', fox: 'quad', hounds: 'quad', goat: 'quad', croc: 'croc', monkeys: 'monkey', parrot: 'bird', swifts: 'bird', watch: 'watch', cog: 'cog', furnace: 'furnace', trap: 'trap', boulder: 'still', shark: 'shark' };
 
