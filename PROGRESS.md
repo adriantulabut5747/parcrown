@@ -47,5 +47,5 @@ Card paintings: `TEX=1 node tools/art/posed.mjs names`, `sh tools/art/cardsall.s
 
 ## State
 Finished for a first night (Dec 24, 2:10 PM Manila). Done: rules, 24 cards with models, moves, skills, sounds and paintings; three arenas; all screens; first lesson; bots; online; music; win, loss and draw. Scores and what holds each part back are in RATING.md.
-What to do next, in order: play it on a real phone and fix what that shows (speed, sound, touch); listen to every sound and the music; balance from matches between people; hair and feathers with more relief on the match models (Fox, Hounds, Monkeys, Swiftlets); fuller smoke and dust.
+What to do next, in order: play it on a real phone and fix what that shows (speed, sound, touch); listen to every sound and the music; balance from matches between people; hair and feathers with more relief on the match models (Fox, Hounds, Monkeys, Swiftlets).
 Not testable where it was built: a real phone, WebGL in a real browser (only a headless renderer with the same code), hearing the sound.

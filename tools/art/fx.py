@@ -16,17 +16,24 @@ def pn(sz, f, seed, oct=4):  # tiles seamlessly
     for k in range(oct):
         n = int(f * 2 ** k); g = r.random((n, n)); g = np.pad(g, 4, mode='wrap'); c = np.arange(sz) / sz * n + 4; o += amp * mc(g, np.meshgrid(c, c, indexing='ij'), order=3); tot += amp; amp *= 0.5
     return o / tot
-Z = 0.62
-def balls(P, rs, sharp=9.0):  # billowing heap of round lumps: height and light
-    H = np.full((C, C), -9.0)
-    for (px, py), r in zip(P, rs): d2 = r * r - (X * Z - px) ** 2 - (Y * Z - py) ** 2; h = np.sqrt(np.maximum(d2, 0)); H = np.maximum(H, np.where(d2 > 0, h + r * 0.15, -9))
-    return H
-def puff(seed, spread, size, erode, n=26):
-    r = np.random.default_rng(seed); a = r.random(n) * 6.283; d = np.sqrt(r.random(n)) * spread; P = np.stack([np.cos(a) * d, np.sin(a) * d * 0.9], 1); rs = size * (0.40 + 0.6 * r.random(n)); H = balls(P, rs); W = noise(C, 5, seed + 9, 4); H = np.where(H > -1, H + (W - 0.5) * 0.30, H); m = ss(-0.05, 0.10, H - erode * (0.15 + W * 1.1)); h = gf(np.maximum(H, 0), 1.6); gy, gx = np.gradient(h * C / 2); nz = 1 / np.sqrt(1 + gx * gx + gy * gy); lit = np.clip((-gx * -0.55 + gy * 0.65 + 0.55) * nz, 0, 1.3); l = 0.50 + 0.46 * lit; return l * (0.88 + 0.24 * W), gf(m, 2.2) * ss(1.0, 0.80, RR) * (0.72 + 0.4 * W)
-for k in range(8): q = k / 7; l, a = puff(40, 0.20 + 0.36 * q, 0.40 - 0.05 * q, max(0, q - 0.25) * 0.62); put(k, l, a * (1 - 0.25 * q))
+G = 112; vz, vy, vx = np.meshgrid(*[np.linspace(-1, 1, G)] * 3, indexing='ij')  # a cloud is a real volume here: lumps, torn by noise, lit from the upper left, shadowing itself
+def n3(f, seed, oct=4):
+    r = np.random.default_rng(seed); o = np.zeros((G, G, G), np.float32); amp = 1; tot = 0
+    for k in range(oct): n = int(f * 2 ** k) + 4; c = np.linspace(1.2, 1.2 + f * 2 ** k, G); g = r.random((n, n, n)).astype(np.float32); o += amp * (1 - np.abs(mc(g, np.meshgrid(c, c, c, indexing='ij'), order=2, mode='wrap') * 2 - 1) if k else mc(g, np.meshgrid(c, c, c, indexing='ij'), order=2, mode='wrap')); tot += amp; amp *= 0.55
+    return o / tot
+def cloud(P, rs, W, tear, hard, dens):
+    D = np.full((G, G, G), -9.0, np.float32)
+    for (px, py, pz), r in zip(P, rs): D = np.maximum(D, 1 - np.sqrt((vx - px) ** 2 + (vy - py) ** 2 + (vz - pz) ** 2) / r)
+    d = ss(0, hard, D + (W - 0.62) * tear) * ss(0.98, 0.80, np.sqrt(vx * vx + vy * vy + vz * vz)); tau = np.zeros_like(d); sx, sy, sz = -0.56, 0.62, 0.55; st = 5
+    for k in range(1, 11): a = [int(round(v * k * st)) for v in (sz, sy, sx)]; q = np.zeros_like(d); S = [slice(max(0, -v), G - max(0, v)) for v in a]; T = [slice(max(0, v), G - max(0, -v)) for v in a]; q[tuple(S)] = d[tuple(T)]; tau += q
+    step = 2 / G; sun = np.exp(-tau * st * step * dens * 0.55); sky = 0.5 + 0.5 * vy; dt = d * dens * step; Tv = np.exp(-np.cumsum(dt[::-1], 0))[::-1]; w = Tv * (1 - np.exp(-dt)); al = w.sum(0); l = (w * (0.29 + 0.17 * sky + 0.62 * sun)).sum(0) / np.maximum(al, 1e-3); ix = edt(al < 0.03, return_distances=False, return_indices=True); l = l[ix[0], ix[1]]
+    z = np.linspace(G - 1, 0, C); x = np.linspace(0, G - 1, C); m = np.meshgrid(z, x, indexing='ij'); return mc(l, m, order=1), mc(al, m, order=1)
+def heap(seed, n, wide, high, size): r = np.random.default_rng(seed); a = r.random(n) * 6.283; d = np.sqrt(r.random(n)); return np.stack([np.cos(a) * d * wide, (r.random(n) * 2 - 1) * high, np.sin(a) * d * wide], 1), size * (0.55 + 0.55 * r.random(n))
+P0, r0 = heap(47, 40, 0.62, 0.48, 0.27); W3 = n3(6, 21); W4 = n3(6, 22)
+for k in range(8): q = k / 7; l, a = cloud(P0 * (0.72 + 0.50 * q), r0 * (1.05 + 0.22 * q), W3 * (1 - q) + W4 * q, 1.2 + 1.9 * q, 0.24 + 0.36 * q, 12 - 8 * q); put(k, l, a)
 for k in range(8):  # fire, eight pictures that follow each other
     q = k / 8; s = 256; n1 = pn(s, 4, 3, 4); n2 = pn(s, 9, 5, 3); off = q; v = (yy / C * 0.62 + off) % 1; u = (xx / C * 0.62) % 1; f = mc(n1, [v * s, u * s], order=1, mode='wrap') * 0.62 + mc(n2, [((v + off) % 1) * s, u * s], order=1, mode='wrap') * 0.38; hgt = (Y + 1) / 2; wob = (mc(n1, [((hgt * 0.4 + off) % 1) * s, np.full_like(u, 0.3) * s], order=1, mode='wrap') - 0.5) * 0.9 * hgt; w = 0.78 * (1 - hgt) ** 0.55 * (0.35 + ss(0, 0.16, hgt)) ; d = 1 - np.abs(X + wob) / np.maximum(w, 1e-3); b = np.clip(d, 0, 1) * 1.15 + (f - 0.5) * 1.5 - hgt * 0.42; a = ss(0.10, 0.34, b) * ss(0.0, 0.08, hgt) * ss(1, 0.9, hgt) * ss(0.95, 0.7, np.abs(X)); put(8 + k, ss(0.12, 0.95, b), a)
-for k in range(4): l, a = puff(60 + k * 7, 0.42, 0.26, 0.10, 20); put(16 + k, l * 0.95, a * (0.55 + 0.45 * noise(C, 7, 80 + k)))
+for k in range(4): l, a = cloud(*heap(60 + k * 7, 30, 0.70, 0.40, 0.29), n3(6, 31 + k), 1.7, 0.40, 7.5); put(16 + k, l, a)
 g = np.exp(-RR * RR * 5.5) * ss(1, 0.8, RR); put(20, np.ones_like(g), g)
 st = np.exp(-np.abs(Y) * 26) * np.exp(-X * X * 5) + np.exp(-RR * RR * 90); put(21, np.ones_like(g), np.clip(st, 0, 1) * ss(1, 0.85, RR))
 put(22, np.ones_like(g), np.exp(-((RR - 0.80) / 0.045) ** 2) + 0.28 * ss(0.35, 0.8, RR) * ss(0.86, 0.80, RR)); W = noise(C, 9, 91, 4); put(23, 0.75 + 0.25 * W, np.exp(-((RR - 0.70 - (W - 0.5) * 0.14) / 0.12) ** 2) * ss(1, 0.9, RR) * (0.5 + W * 0.7))

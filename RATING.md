@@ -13,7 +13,7 @@ Dec 24, 2026. Scored from stills of the real battle and the live pages, 1 to 10,
 | Arena 1, Rootwater | 9 | the far end is quieter than the river |
 | Arena 2, Larchfall | 9 | |
 | Arena 3, Lantern Row | 9 | |
-| Effects | 8.5 | smoke and dust are flat up close |
+| Effects | 9 | smoke, dust and storm clouds are lit volumes now, seen in all three arenas |
 | Screens and buttons | 9 | |
 | Uniqueness | 9 | |
 | Bots | 8.5 | the hardest beats the middle one and that beats the easiest, but a good player will learn its habits |
