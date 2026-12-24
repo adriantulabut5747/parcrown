@@ -86,3 +86,27 @@ def _plume(A, U, V, s):  # feathers in overlapping rows: how far to the nearest 
 def plume(P, flow, f, long, s=0):
     fl = np.asarray(flow, np.float32); fl = fl / np.linalg.norm(fl); u = np.cross(fl, (0.0, 1.0, 0.0) if abs(fl[1]) < 0.8 else (1.0, 0.0, 0.0)); u = u / np.linalg.norm(u); v = np.cross(fl, u); P = np.asarray(P, np.float32)
     return _plume((P @ fl * f / long).astype(np.float32), (P @ u * f).astype(np.float32), (P @ v * f).astype(np.float32), s)
+
+@njit(parallel=True, cache=True, fastmath=True)
+def _tufts(P, D, N, w, L, s):  # locks of fur laid over each other along the lie of the coat: height, how far along the lock (0 root, 1 tip), how far off its middle, a random number per lock
+    n = P.shape[0]; H = np.full(n, 0.45, np.float32); T = np.full(n, 0.4, np.float32); U = np.zeros(n, np.float32); I = np.zeros(n, np.float32); g = w * 1.9; k = int(np.ceil(L / g)) + 1
+    for i in prange(n):
+        x, y, z = P[i, 0] / g, P[i, 1] / g, P[i, 2] / g; X, Y, Z = int(np.floor(x)), int(np.floor(y)), int(np.floor(z)); dx, dy, dz = D[i, 0], D[i, 1], D[i, 2]; nx, ny, nz = N[i, 0], N[i, 1], N[i, 2]
+        bx = ny * dz - nz * dy; by = nz * dx - nx * dz; bz = nx * dy - ny * dx; best = -1.0; bt = 0.0; bu = 1.0; bi = 0
+        for a in range(-k, k + 1):
+            for b in range(-k, k + 1):
+                for c in range(-k, k + 1):
+                    h = _h(X + a, Y + b, Z + c, s)
+                    rx = (x - (X + a + 0.5 + 0.9 * ((h & 1023) / 1023.0 - 0.5))) * g; ry = (y - (Y + b + 0.5 + 0.9 * (((h >> 10) & 1023) / 1023.0 - 0.5))) * g; rz = (z - (Z + c + 0.5 + 0.9 * (((h >> 20) & 1023) / 1023.0 - 0.5))) * g
+                    if abs(rx * nx + ry * ny + rz * nz) > g * 0.8: continue
+                    l = L * (0.7 + 0.6 * ((h >> 5) & 255) / 255.0); t = (rx * dx + ry * dy + rz * dz) / l
+                    if t < 0.0 or t > 1.0: continue
+                    q = (rx * bx + ry * by + rz * bz) / w + (((h >> 13) & 255) / 255.0 - 0.5) * 1.3 * t * t; hw = min(1.0, t * 5.0) * (1.0 - t * t * t) ** 0.8 * (0.75 + 0.5 * ((h >> 21) & 255) / 255.0) + 1e-4; u = q / hw
+                    if abs(u) >= 1.0: continue
+                    e = (0.35 + 0.65 * t) * (1.0 - u * u) ** 0.5 + 0.12 * ((h >> 8) & 255) / 255.0
+                    if e > best: best = e; bt = t; bu = u; bi = h
+        if best >= 0.0: H[i] = best; T[i] = bt; U[i] = bu; I[i] = (_h(bi & 65535, bi >> 16, 7, s) & 65535) / 65535.0
+    return H, T, U, I
+
+def tufts(P, D, N, w, L, s=0):
+    f = lambda a: np.ascontiguousarray(a, np.float32); return _tufts(f(P), f(D), f(N), w, L, s)

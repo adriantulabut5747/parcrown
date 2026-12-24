@@ -1,5 +1,5 @@
 // Keeps what was downloaded on the phone. Files carry their fingerprint in the address, so a kept one is always the right one.
-const V = 'parcrown-4f150dc', PAGE = self.registration.scope + 'page', SHELL = ["assets/js/main-DTT5LFLV.js","assets/css/s-3939bbb.css","assets/js/c-ACEAG2PW.js","assets/js/c-LVWUAVQX.js","assets/js/c-6YTOCUAJ.js","assets/js/c-KFMX5FNG.js","assets/js/c-Z5HYY5E7.js"], KEEP = 'parcrown-files';
+const V = 'parcrown-bda1978', PAGE = self.registration.scope + 'page', SHELL = ["assets/js/main-A6FQPS5F.js","assets/css/s-3939bbb.css","assets/js/c-ACEAG2PW.js","assets/js/c-LVWUAVQX.js","assets/js/c-4UGRTYJW.js","assets/js/c-I3SLMROJ.js","assets/js/c-Z5HYY5E7.js"], KEEP = 'parcrown-files';
 self.addEventListener('install', (e) => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k.startsWith('parcrown-') && k !== KEEP) await caches.delete(k); await self.clients.claim(); })()); });
 const same = (u) => u.origin === location.origin && u.pathname.includes('/assets/');

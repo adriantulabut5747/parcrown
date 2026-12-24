@@ -1,6 +1,7 @@
 # The four legged ones.
 from sdf import *; from mats import *; from mats import moss as mossm; from build import make
-import sys
+import sys, mats
+fur = lambda *a, **k: mats.fur(*a, **{'clump': 1.0, **k})  # coats in locks; short coats turn it off
 
 def legs4(u, x, yb, yf, zb, zf, s=1.0):  # bones of four legs: two parts and a foot each
     for sd, m in (('L', 1), ('R', -1)):
@@ -88,6 +89,7 @@ def shroom(u, bone, c, h, r, g='body', col='#c23a26'):
     dots = lambda P, N: ss(0.36, 0.28, cells(P, 1.55 / r * 1.0, 5)[0]) * (N[:, 1] > 0.05); capm = blend(blend(plain(col, 0.35), plain('#fff4df', 0.6), dots), plain('#e8d3b0', 0.8), lambda P, N: ss(0.0, -0.3, N[:, 1])); u.add(ell((x + r * 0.05, y + h, z), (r, r * 0.72, r)).cut(half((x, y + h - r * 0.12, z), (0, 1, 0)), 0.01), bone, capm, g=g, k=0.004)
 
 def monkeys():
+    fur = lambda *a, **k: mats.fur(*a, **{'clump': 0.9, 'lock': 0.55, **k})
     u = Unit('monkeys', tris=2750); BR, TN = '#7a4a28', '#e2b183'
     fr = fur(BR, '#33190b', '#b87a48', lambda P, N: nrm(np.stack([0.3 * np.sign(P[:, 0]), -1 + 0 * P[:, 0], -0.4 + 0 * P[:, 0]], 1)), 26, 0.008, seed=3); f0 = fr; fr = blend(f0, fur('#4c2a16', '#1d0e06', '#8a5732', lambda P, N: nrm(np.stack([0.3 * np.sign(P[:, 0]), -1 + 0 * P[:, 0], -0.4 + 0 * P[:, 0]], 1)), 24, 0.009, seed=5), lambda P, N: ss(0.15, 0.75, -N[:, 2] * 0.55 + np.maximum(N[:, 1], 0) * 0.75 + 0.35 * noise(P, 9, 4))); tn = skin(TN, '#d98a63'); hand = leather('#6b4a35', 0.6, 40); palm = skin('#c98f63', '#a86a48')
     u.bone('hips', None, 0, 0.27, -0.05); u.bone('spine', 'hips', 0, 0.36, -0.03); u.bone('chest', 'spine', 0, 0.46, 0.0); u.bone('neck', 'chest', 0, 0.56, 0.03); u.bone('head', 'neck', 0, 0.6, 0.05); u.bone('jaw', 'head', 0, 0.6, 0.16)
@@ -141,7 +143,7 @@ def hounds():
     u.add(ell((0, 0.485, 0.445), (0.034, 0.038, 0.013)), 'neck', gold(0.15, 0.1), k=0.002); return u
 
 def goat():
-    u = Unit('goat', tris=3400); wl = fur('#e9dcc2', '#8d7a5c', '#fffaf0', lambda P, N: nrm(np.stack([0.25 * P[:, 0], -1 + 0 * P[:, 0], -0.25 + 0 * P[:, 0]], 1)), 17, 0.016, 0.9, 3); fc = fur('#ded0b4', '#9c8a6c', '#fff8ea', (0, 0.3, -1), 34, 0.004, 0.8, 5); hn = lambda s: horn('#26211f', '#6d645a', 12, 0.38, s, 0.011); hf = leather('#1c1715', 0.35)
+    fur = mats.fur; u = Unit('goat', tris=3400); wl = fur('#e9dcc2', '#8d7a5c', '#fffaf0', lambda P, N: nrm(np.stack([0.25 * P[:, 0], -1 + 0 * P[:, 0], -0.25 + 0 * P[:, 0]], 1)), 17, 0.016, 0.9, 3); fc = fur('#ded0b4', '#9c8a6c', '#fff8ea', (0, 0.3, -1), 34, 0.004, 0.8, 5); hn = lambda s: horn('#26211f', '#6d645a', 12, 0.38, s, 0.011); hf = leather('#1c1715', 0.35)
     u.bone('hips', None, 0, 0.56, -0.25); u.bone('spine', 'hips', 0, 0.6, -0.04); u.bone('chest', 'spine', 0, 0.6, 0.2); u.bone('neck', 'chest', 0, 0.72, 0.34); u.bone('head', 'neck', 0, 0.92, 0.44); u.bone('jaw', 'head', 0, 0.84, 0.53)
     for s, m in (('L', 1), ('R', -1)): u.bone('ear' + s, 'head', m * 0.14, 0.95, 0.4)
     u.bone('beard', 'jaw', 0, 0.78, 0.6); u.bone('tail1', 'hips', 0, 0.68, -0.48); legs4(u, 0.14, 0.48, 0.5, -0.28, 0.24, 1.15)

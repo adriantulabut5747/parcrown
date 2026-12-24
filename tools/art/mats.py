@@ -2,7 +2,7 @@
 # roughness, metal, team cloth, glow.
 import numpy as np
 from sdf import Mat, hexc, mix, ss, V, nrm
-from noise import noise, fbm, ridge, cells, plume
+from noise import noise, fbm, ridge, cells, plume, tufts
 m1 = lambda t: np.asarray(t, np.float32)[:, None]
 def tone(P, c, lo, hi, f=5, s=0, o=3):  # a colour that wanders between darker and lighter
     n = fbm(P, f, o, s) * 1.6; return np.where(m1(n) > 0, mix(c, hi, m1(np.clip(n, 0, 1))), mix(c, lo, m1(np.clip(-n, 0, 1))))
@@ -12,18 +12,23 @@ def plain(c, rough=0.6, metal=0, team=0, glow=0, var=0.12):
     c = hexc(c)
     return lambda P, N, s: Mat(len(P), tone(P, c, c * (1 - var), np.clip(c * (1 + var), 0, 1)), 0, rough, metal, team, glow)
 
-def fur(c, dark=None, tip=None, flow=(0, -0.4, -1), f=34, rel=0.006, rough=0.82, seed=0, part=None):
+def fur(c, dark=None, tip=None, flow=(0, -0.4, -1), f=34, rel=0.006, rough=0.82, seed=0, part=None, clump=0.0, lock=1.0):
     c = hexc(c); dark = c * 0.42 if dark is None else hexc(dark); tip = np.clip(c * 1.5 + 0.02, 0, 1) if tip is None else hexc(tip)
     def g(P, N, s):
         d = flow(P, N) if callable(flow) else np.broadcast_to(nrm(flow), P.shape)
         d = nrm(d - N * (d * N).sum(1, keepdims=True))
         q = P + 0.02 * np.stack([noise(P, 9, seed), noise(P, 9, seed + 3), noise(P, 9, seed + 6)], 1)
         a = (q * d).sum(1, keepdims=True); q1 = q - d * a * 0.86; q2 = q - d * a * 0.8
-        lock = noise(q2, f * 0.42, seed + 11); hair = noise(q1, f * 1.9, seed + 21); fine = noise(q1, f * 4.2, seed + 31)
-        t = np.clip(lock * 1.0 + hair * 0.75 + fine * 0.35, -1, 1)
+        lk = noise(q2, f * 0.42, seed + 11); hair = noise(q1, f * 1.9, seed + 21); fine = noise(q1, f * 4.2, seed + 31)
+        t = np.clip(lk * 1.0 + hair * 0.75 + fine * 0.35, -1, 1)
         big = fbm(P, 3.2, 2, seed + 41)
         col = np.where(m1(t) > 0, mix(c, tip, m1(t * 0.55)), mix(c, dark, m1(-t * 0.8))) * (1 + 0.22 * m1(big))
-        M = Mat(len(P), col, rel * (lock * 0.9 + hair * 0.6 + fine * 0.25), np.clip(rough - 0.1 * t, 0.3, 1)); M.fl = d.astype(np.float32); M.fw = np.full(len(P), 1.5 / f, np.float32); return M
+        relief = rel * (lk * 0.9 + hair * 0.6 + fine * 0.25)
+        if clump: # locks that lie over each other: dark where one comes out from under the next, bright at the tip
+            H, T, U, I = tufts(q, d, N, lock / f, 4.4 * lock / f, seed + 5); sh = np.clip(1.15 * T + 0.12 * (1 - U * U) * (T > 0), 0, 1); k = clump; lo = 0.46 + 0.26 * ss(0.35, 0.8, float(np.mean(c)))
+            ti = m1(np.clip((T - 0.45) / 0.55, 0, 1) ** 1.5 * (0.55 + 0.45 * I)); base = mix(c, dark, m1(np.clip(-t, 0, 1) * 0.35)) * (1 + 0.14 * m1(big)) * (1 + 0.16 * m1(I - 0.5) + 0.12 * m1(hair) + 0.08 * m1(fine))
+            loc = mix(base * m1(lo + (1.06 - lo) * sh), tip, ti * 0.55); loc = loc * (1 - 0.16 * m1(ss(0.72, 1, np.abs(U)) * (T > 0))); col = mix(col, loc, k); relief = relief * (1 - 0.6 * k) * (0.4 + 0.6 * lock) + k * rel * 1.2 * lock ** 1.6 * (H - 0.5)
+        M = Mat(len(P), col, relief, np.clip(rough - 0.1 * t, 0.3, 1)); M.fl = d.astype(np.float32); M.fw = np.full(len(P), 1.5 / f, np.float32); return M
     return g
 
 def skin(c, blush=None, rough=0.5):
