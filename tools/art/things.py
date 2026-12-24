@@ -129,14 +129,24 @@ def trap():
     return u
 
 def boulder():
-    u = Unit('boulder', tris=1900, tex=512, vox=0.03); u.bone('base', None, 0, 0, 0); st = stone('#7d7262', '#b9ad97', '#3a332a', 0.035, 1.0, 1.7, 6); rs = np.random.RandomState(5); s = ell((0, 0, 0), (1.0, 0.98, 1.02))
-    for i in range(22): d = nrm(rs.normal(size=3)); s = s.cut(half(d * rs.uniform(0.8, 0.9), -d), 0.03)
-    u.add(s, 'base', st, k=0.03, soft=0.008); 
-    for i in range(6): d = nrm(rs.normal(size=3)); u.add(ell(d * 0.86, (0.3, 0.12, 0.26), aim(d)).disp(lambda P: 0.04 * noise(P, 7, 3), 0.05), 'base', mossm(f=9, rel=0.03, seed=i), k=0.05, soft=0.02)
-    # An iron band and the side's painted mark on the two flanks.
-    tk = lambda P: np.arctan2(P[:, 1], P[:, 2]); f = lambda P, N: ss(0.11, 0.09, np.abs(np.hypot(P[:, 1], P[:, 2]) - 0.42)) * ss(0.4, 0.5, np.abs(P[:, 0])) * (0.55 + 0.45 * ss(-0.1, 0.15, fbm(P, 5, 3, 2)))
-    def mark(P, N, M): w = f(P, N); M.team[:] = np.maximum(M.team, w); M.col[:] = mix(M.col, V(0.6, 0.6, 0.6), m1(w))
-    u.paint(mark); u.group('band', vox=0.02); u.add(s.grow(0.035).keep(Shape(lambda P: np.abs(P[:, 0]) - 0.09, V(-0.1, -1.1, -1.1), V(0.1, 1.1, 1.1)), 0.012), 'base', iron(0.42, 0.8), g='band', k=0); [u.add(ell((0, np.sin(a) * 0.94, np.cos(a) * 0.94), 0.05), 'base', bronze(), g='band', k=0.01) for a in np.arange(10) * 0.6283]; return u
+    u = Unit('boulder', tris=2100, tex=512, vox=0.027); u.bone('base', None, 0, 0, 0); st = stone('#776b5a', '#c0b49c', '#352e25', 0.04, 0.85, 1.35, 6); rs = np.random.RandomState(5); s = ell((0, 0, 0), (1.0, 0.98, 1.02))
+    for i in range(26): d = nrm(rs.normal(size=3)); s = s.cut(half(d * rs.uniform(0.79, 0.91), -d), 0.018)
+    for i in range(5): d = nrm(rs.normal(size=3)); e = nrm(np.cross(d, rs.normal(size=3))); s = s.cut(half(d * 0.8 + e * 0.35, -nrm(d + e * 0.9)).keep(half(d * 0.72, d), 0.01), 0.012)  # pieces knocked off its corners, with a step left behind
+    s = s.disp(lambda P: 0.02 * np.abs(noise(P * V(1, 2.6, 1) + 0.12 * m1(noise(P, 3, 4)), 5, 8)) + 0.012 * noise(P, 12, 9), 0.03)
+    def rock(P, N, q): M = st(P, N, q); f = ss(0.12, 0.42, fbm(P, 3.2, 3, 21)); M.col = mix(M.col, V(0.62, 0.55, 0.42), m1(f * 0.5)); l = ss(0.34, 0.5, fbm(P, 6, 4, 31)) * ss(-0.2, 0.3, noise(P, 34, 32)); M.col = mix(M.col, V(0.66, 0.68, 0.52), m1(l * 0.6)); b = ss(0.5, 0.62, noise(P * V(1, 7, 1) + 0.3 * m1(noise(P, 4, 2)), 2.4, 12)); M.col = M.col * (1 - 0.22 * m1(b)); return M
+    u.add(s, 'base', rock, k=0.03, soft=0.004)
+    for i in range(6): d = nrm(rs.normal(size=3)); u.add(ell(d * 0.84, (0.34, 0.11, 0.24), aim(d)).disp(lambda P: 0.055 * noise(P, 6, 3) + 0.02 * noise(P, 18, 4), 0.07), 'base', mossm(f=9, rel=0.03, seed=i), k=0.05, soft=0.02)
+    # An iron band and the side's mark on the two flanks, slapped on with a wide brush.
+    def f(P, N):
+        y, z = P[:, 1], P[:, 2]; r = np.hypot(y, z) + 0.035 * noise(P, 3.2, 41); a = np.arctan2(y, z) + 0.6 * np.sign(P[:, 0]); t = (a % (2 * np.pi)) / (2 * np.pi); wd = 0.115 * (0.72 + 0.4 * np.sin(np.pi * np.clip(t * 1.05, 0, 1)) + 0.12 * noise(P, 5, 42))
+        rr = (r - 0.42 - 0.07 * (t - 0.5)) / wd; hair = noise(np.stack([rr * 1.7, a * 0.55, P[:, 0] * 0 + np.sign(P[:, 0])], 1), 5, 43); dry = ss(0.55, 1.0, t)
+        w = ss(1.0 + 0.12 * hair, 0.8, np.abs(rr)) * ss(0.0, 0.025 + 0.02 * np.abs(hair), t) * ss(0.95, 0.88 + 0.06 * hair, t); return w * (1 - 0.95 * dry * ss(-0.15, 0.2, hair)) * (1 - 0.8 * ss(0.25, 0.5, noise(P, 26, 44)) * ss(0.2, 0.8, t)) * ss(0.4, 0.5, np.abs(P[:, 0]))
+    def mark(P, N, M): w = np.clip(f(P, N), 0, 1); M.team[:] = np.maximum(M.team, w); M.col[:] = mix(M.col, V(0.6, 0.6, 0.6) * (0.75 + 0.5 * m1(M.col.mean(1))), m1(w))
+    def seat(d):  # out from the middle to where the band's face is
+        t = np.linspace(1.4, 0.6, 400, dtype=np.float32); v = b0(m1(t) * d.astype(np.float32)); k = int(np.argmax(v < 0)); return d * float(t[k])
+    b0 = s.grow(0.035); u.paint(mark); u.group('band', vox=0.018); u.add(b0.keep(Shape(lambda P: np.abs(P[:, 0]) - 0.1, V(-0.11, -1.1, -1.1), V(0.11, 1.1, 1.1)), 0.012), 'base', iron(0.42, 0.8), g='band', k=0)
+    for a in np.arange(10) * 0.6283: u.add(ell(seat(V(0, np.sin(a), np.cos(a))), 0.055), 'base', bronze(), g='band', k=0.01)
+    return u
 
 def bits():  # everything that flies, each on its own bone, one picture
     u = Unit('bits', tris=2600, tex=512, vox=0.0095); X = 0
