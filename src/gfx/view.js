@@ -44,6 +44,12 @@ export class BattleView {
     const zs = new Set(); for (const z of S.zs) { if (!['boulder', 'trap', 'net', 'storm', 'shark'].includes(z.k)) continue; zs.add(z.id); let v = this.zones.get(z.id); if (!v) this.zones.set(z.id, v = this.zoneIn(z)); v.px = v.x; v.pz = v.z; v.x = this.X(z.x); v.z = this.Z(z.y); v.t = z.t; v.vx = this.me ? -z.vx : z.vx; v.cd = z.cd; }
     for (const [id, v] of this.zones) if (!zs.has(id)) { this.zones.delete(id); this.zoneOut(v); }
     for (const e of S.ev) { const f = this['e_' + e.t]; if (f) f.call(this, e, S); }
+    this.ruins(S);
+  }
+  // A match picked up again half way: whatever cracked or fell before is shown that way from the first look, without the show.
+  ruins(S) {
+    const n = this.late, first = !n; if (first) this.late = [0, 0, 0, 0, 0, 0]; const G = this.ground, left = this.late;
+    for (let i = 0; i < 6; i++) { if (G.states[i] === 2) continue; const t = i < 3 ? this.me : 1 - this.me, k = ['king', 'left', 'right'][i % 3]; let e = null; for (const q of S.es) if (q.kind === 'tower' && q.team === t && q.card === k) { e = q; break; } const want = !e || e.dead ? 2 : e.hp < e.max * 0.5 ? 1 : 0; if (want <= G.states[i]) { left[i] = 0; continue; } if (first || ++left[i] > 12) { G.setTower(this.r, i, want); left[i] = 0; const v = e && this.ents.get(e.id); if (v) v.cr = 1; } }
   }
   enter(e, S) {
     const x = this.X(e.x), z = this.Z(e.y), mine = e.team === this.me, tower = e.kind === 'tower' ? e.card : null, card = tower ? GUARD[tower] : e.card, o = this.take(card, mine), v = { id: e.id, card, team: e.team, mine, tower, building: e.kind === 'building', o, act: o.act, un: o.un, mesh: o.u.mesh, x, z, px: x, py: z, cx: x, cy: z, yaw: mine ? PI : 0, w: 0, alt: 0, base: 0, born: this.t, fl: 0, dis: 0, seenHp: e.hp / e.max, ghostHp: e.hp / e.max, tall: TALL[card] || 1.95, bar: BAR[card] || 2.4, fly: FLY[card] || 0, air: FLY[card] ? 1 : 0, idx: tower ? (mine ? 0 : 3) + ['king', 'left', 'right'].indexOf(tower) : -1, alpha: 1, r: e.r };

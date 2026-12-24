@@ -5,7 +5,7 @@ export class FlatView {
   // One broken tower cut out of its picture, with a soft rim so it melts into the ground.
   piece(pic, q, i, b) {
     const P = this.cut || (this.cut = {}), key = q + '_' + i; if (P[key]) return P[key]; const w = pic.naturalWidth, hh = Math.round(w * 2502 / 1200), pw = Math.round((b[1] - b[0]) * w), ph = Math.round((b[3] - b[2]) * hh), f = this.from?.[i] || [b[0], b[2]], c = document.createElement('canvas'), x = c.getContext('2d'); c.width = pw; c.height = ph;
-    x.drawImage(pic, Math.round(f[0] * w), hh - Math.round(f[1] * hh) - ph, pw, ph, 0, 0, pw, ph); x.globalCompositeOperation = 'destination-in'; for (const [x1, y1, k] of [[pw, 0, 26 / pw], [0, ph, 26 / ph]]) { const g = x.createLinearGradient(0, 0, x1, y1); g.addColorStop(0, '#0000'); g.addColorStop(k, '#000'); g.addColorStop(1 - k, '#000'); g.addColorStop(1, '#0000'); x.fillStyle = g; x.fillRect(0, 0, pw, ph); } return P[key] = c;
+    x.drawImage(pic, Math.round(f[0] * w), pic.naturalHeight - Math.round(f[1] * hh) - ph, pw, ph, 0, 0, pw, ph); x.globalCompositeOperation = 'destination-in'; for (const [x1, y1, k] of [[pw, 0, 26 / pw], [0, ph, 26 / ph]]) { const g = x.createLinearGradient(0, 0, x1, y1); g.addColorStop(0, '#0000'); g.addColorStop(k, '#000'); g.addColorStop(1 - k, '#000'); g.addColorStop(1, '#0000'); x.fillStyle = g; x.fillRect(0, 0, pw, ph); } return P[key] = c;
   }
   // The river: wherever the painted ground lies under the water line, blue is laid over it, with light streaks that drift along.
   river(X0, Y0, W, H) {
