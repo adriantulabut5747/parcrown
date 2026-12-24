@@ -44,10 +44,12 @@ export class Actor {
   }
   reset(seed = Math.random()) {
     this.t = seed * 40; this.sd = seed; this.ph = seed * 6; this.w = 0; this.run = 0; this.hitT = 9; this.wind = 0.4; this.atk = 9; this.alt = 0; this.drop = -1; this.deadT = -1; this.look = 0; this.lookT = 0; this.lookTo = 0; this.act = {}; this.shellK = 0; this.flatK = 0; this.aim = 0; this.heat = 0; this.spin = 0; this.air = 1;
-    this.sx = new Spring(150, 11); this.sz = new Spring(150, 11); this.sq = new Spring(260, 14); this.lag = new Spring(46, 6); this.turn = new Spring(52, 6); this.vert = new Spring(70, 7); this.gone = {}; this.fallX = 1; this.fallZ = 0; this.R = {}; this.T = {}; this.y0 = 0; this.fall = null; this.stop = 0; this.lift = this.sway = 0; this.perf = null; this.stretch = 0; this.fol.reset(); this.rig.reset(); for (const j of this.rig.soft) this.R[j.b.name] = [0, 0, 0];
+    this.sx = new Spring(150, 11); this.sz = new Spring(150, 11); this.sq = new Spring(260, 14); this.lag = new Spring(46, 6); this.turn = new Spring(52, 6); this.vert = new Spring(70, 7); this.gone = {}; this.fallX = 1; this.fallZ = 0; this.R = {}; this.T = {}; this.y0 = 0; this.fall = null; this.stop = 0; this.owe = 0; this.held = -9; this.lift = this.sway = 0; this.perf = null; this.stretch = 0; this.fol.reset(); this.rig.reset(); for (const j of this.rig.soft) this.R[j.b.name] = [0, 0, 0];
   }
   // What happens to it.
   swing(windSec) { this.wind = max(0.08, windSec); this.atk = -this.wind; this.alt ^= 1; }
+  // A blow lands: a few frames of holding still, then the lost time is caught up. Not again too soon, or a crowded fight would run in slow motion.
+  hold(s) { if (this.t - this.held < 0.5) return; this.held = this.t; this.stop = s; }
   hit(dx = 0, dz = 0, k = 1) { this.sx.v += dz * 190 * k; this.sz.v += -dx * 190 * k; this.sq.v -= 1.6 * k; this.hitT = 0; const f = this.fol; f.kick('chest', dz * 620 * k, 0, -dx * 620 * k); f.kick('head', dz * 1050 * k, 260 * k * (this.alt ? 1 : -1), -dx * 1050 * k); f.kick('armL', 0, 0, 500 * k); f.kick('armR', 0, 0, -500 * k); }
   land() { this.sq.v -= 15; this.vert.v -= 5; this.fol.kick('head', 700, 0, 0); this.fol.kick('chest', 420, 0, 0); this.fol.kick('armL', 0, 0, 900); this.fol.kick('armR', 0, 0, -900); }
   play(name) { this.perf = { name, t: 0 }; }
@@ -60,7 +62,7 @@ export class Actor {
   }
   // dt seconds; speed in tiles a second (on screen); turnRate radians a second.
   update(dt, speed = 0, turnRate = 0) {
-    dt = min(dt, 0.05); if (this.stop > 0) { this.stop -= dt; dt *= 0.06; } this.t += dt; this.atk += dt; this.hitT += dt; const v = speed; this.w += ((speed > 0.06 ? 1 : 0) - this.w) * min(1, dt * 12);
+    dt = min(dt, 0.05); if (this.stop > 0) { this.stop -= dt; this.owe += dt * 0.94; dt *= 0.06; } else if (this.owe > 0) { const q = min(this.owe, dt * 0.4); this.owe -= q; dt += q; } this.t += dt; this.atk += dt; this.hitT += dt; const v = speed; this.w += ((speed > 0.06 ? 1 : 0) - this.w) * min(1, dt * 12);
     this.lag.step(dt, min(1.6, v * 0.45)); this.turn.step(dt, max(-1, min(1, turnRate * 0.12))); this.vert.step(dt, 0); const sqz = this.sq.step(dt, 0); this.sx.step(dt); this.sz.step(dt);
     for (const k in this.act) { const a = this.act[k]; a.t += dt; if (a.t > a.d) delete this.act[k]; }
     for (const b in this.R) { const r = this.R[b]; r[0] = r[1] = r[2] = 0; } this.ox = this.oy = this.oz = 0; this.rx = this.ry = this.rz = 0; this.sy = 1;
