@@ -53,24 +53,19 @@ for k in range(16):
     for s in np.linspace(0.2, 1, 26): sp = np.maximum(sp, ss(1.0, 0.6, np.hypot(X - math.cos(t) * ln * s, Y - math.sin(t) * ln * s) / (w0 * (1.25 - s) + (0.045 if s > 0.96 else 0))))
 put(37, 0.2 + 0.25 * W, sp); cn = ss(0.80, 0.77, RR); rim = np.exp(-((RR - 0.68) / 0.05) ** 2); cw = np.exp(-((np.abs(X) - 0.0) / 0.04) ** 2) * (np.abs(Y) < 0.35); put(38, 0.55 + 0.35 * np.clip((X * -0.5 + Y * 0.6), -1, 1) + 0.25 * rim, cn)
 gl = np.exp(-np.abs(X * Y) * 210) * np.exp(-RR * 3.4) * 1.6 + np.exp(-RR * RR * 60); put(39, np.ones_like(gl), gl * ss(1, 0.8, RR))
-def cracks(seed, n=9):
-    r = np.random.default_rng(seed); m = np.zeros((C, C))
-    def go(x, y, t, ln, w):
-        nonlocal m; k = 0
-        while k < ln:
-            t += (r.random() - 0.5) * 0.9; st = 0.05; 
-            for s in (0, 0.5): m = np.maximum(m, ss(w, w * 0.4, np.hypot(X - x - math.cos(t) * st * s, Y - y - math.sin(t) * st * s)))
-            x += math.cos(t) * st; y += math.sin(t) * st; k += st; w = max(0.012, w * 0.93)
-            if r.random() < 0.13 and ln - k > 0.15: go(x, y, t + (1 if r.random() < 0.5 else -1) * 0.8, (ln - k) * 0.6, w * 0.7)
-    for i in range(n): go(0, 0, i / n * 6.283 + r.random() * 0.5, 0.55 + 0.35 * r.random(), 0.045)
-    return m
-ck = cracks(5); put(40, 0.10 + 0 * ck, np.clip(ck + 0.45 * np.exp(-RR * RR * 9), 0, 1) * ss(1, 0.85, RR)); W = noise(C, 6, 44, 4); put(41, 0.05 + 0.2 * W, ss(0.98, 0.2, RR + (W - 0.5) * 0.7) * 0.9)
+def crater(seed, n=34):  # ground broken into tilted plates by a blow: wide gaps in the middle, hair cracks at the rim
+    r = np.random.default_rng(seed); th = r.random(n) * 6.283; d = 0.08 + 0.95 * r.random(n) ** 0.75; P = np.stack([np.cos(th) * d, np.sin(th) * d], 1); wx, wy = (noise(C, 9, seed + 1, 3) - 0.5) * 0.22, (noise(C, 9, seed + 2, 3) - 0.5) * 0.22
+    D = np.stack([np.hypot(X + wx - p[0], Y + wy - p[1]) for p in P]); o = np.argsort(D, 0); d1, d2 = np.take_along_axis(D, o[:1], 0)[0], np.take_along_axis(D, o[1:2], 0)[0]; ed = d2 - d1; rr = RR + (noise(C, 5, seed + 3, 3) - 0.5) * 0.5
+    reach = np.clip(1 - rr / 0.88, 0, 1); w = 0.012 + 0.10 * reach ** 1.6; gap = ss(w, w * 0.45, ed) * ss(0.90, 0.62, rr); tilt = r.random(n)[o[0]]; q = P[o[0]]; face = (X - q[..., 0]) * -0.5 + (Y - q[..., 1]) * 0.86; lip = ss(w * 2.6 + 0.02, w, ed) * (1 - gap) * ss(0.02, 0.10, face) * ss(0.85, 0.4, rr)
+    plate = ss(0.72, 0.30, rr) * (0.16 + 0.34 * np.abs(tilt - 0.45)); l = np.where(tilt > 0.45, 0.62, 0.14); al = plate; l = l * (1 - lip) + 0.88 * lip; al = np.maximum(al, lip * 0.5); l = l * (1 - gap) + 0.05 * gap; al = al * (1 - gap) + 0.9 * gap
+    return l, al * ss(1, 0.9, RR)
+put(40, *crater(12)); W = noise(C, 6, 44, 4); put(41, 0.05 + 0.2 * W, ss(0.98, 0.2, RR + (W - 0.5) * 0.7) * 0.9)
 fo = noise(C, 12, 47, 3); put(42, np.ones_like(fo), (np.exp(-((RR - 0.78) / 0.06) ** 2) * (0.4 + fo) + 0.55 * np.exp(-((RR - 0.52) / 0.045) ** 2) * fo) * ss(1, 0.92, RR))
 cl = sum(np.exp(-((X - o - 0.18 * (Y + 0.1) ** 2 * 1.2) / (0.055 * np.clip(1 - Y * Y / 0.75, 0.01, 1))) ** 2) * (np.abs(Y) < 0.86) for o in (-0.42, -0.04, 0.34)); put(43, np.ones_like(cl), cl)
 bt = np.zeros((C, C))
 for s in (-1, 1):
     for k in range(7): t = math.pi / 2 * s + (k - 3) * 0.33; bt = np.maximum(bt, ss(0.14, 0.02, np.hypot(X - math.cos(t) * 0.62, Y - math.sin(t) * 0.55)))
-put(44, np.ones_like(bt), bt); W = noise(C, 8, 50, 4); l, a = puff(77, 0.22, 0.30, 0.0, 9); put(46, l * 0.7, ss(0.42, 0.5, a)); put(45, np.ones_like(g), ss(0.7, 0.5, RR) * 0.9)
+put(44, np.ones_like(bt), bt); W = noise(C, 9, 50, 4); st = gf(np.random.default_rng(51).random((C, C)), (9, 1.2)); st = (st - st.min()) / np.ptp(st); ex = np.abs(X) + (W - 0.5) * 0.34; put(46, np.clip(0.55 + 0.7 * (st - 0.5) + 0.5 * np.exp(-((ex - 0.70) / 0.07) ** 2), 0, 1), ss(0.80, 0.56, ex) * np.exp(-Y * Y * 5) * ss(1, 0.85, np.abs(Y)) * (0.55 + 0.45 * st)); put(45, np.ones_like(g), ss(0.7, 0.5, RR) * 0.9)
 def bolt(seed, h=256):  # one crooked stroke broken into ever smaller kinks, thick and thin along its way, with forked side branches
     r = np.random.default_rng(seed); yy2, xx2 = np.mgrid[0:h, 0:C]; x = (xx2 + 0.5) / C * 2 - 1; y = yy2 / h * 4; m = np.zeros((h, C)); gl = np.zeros((h, C)); hot = np.zeros((h, C))
     def crook(a, b, amp, lv):
