@@ -128,8 +128,8 @@ def trap():
     for i in range(5): u.add(tor((0.05 + 0.075 * i + 0.4, 0.028, 0.64 + 0.03 * np.sin(i * 1.4)), 0.042, 0.014, (0, 1, 0) if i % 2 else (0.2, 0.25, 1)), 'base', st, g='chain', k=0)
     return u
 
-def boulder():
-    u = Unit('boulder', tris=2100, tex=512, vox=0.027); u.bone('base', None, 0, 0, 0); st = stone('#776b5a', '#c0b49c', '#352e25', 0.04, 0.85, 1.35, 6); rs = np.random.RandomState(5); s = ell((0, 0, 0), (1.0, 0.98, 1.02))
+def boulder(hi=0):  # hi: the same rock with finer skin, only for its card
+    u = Unit('boulder' + '_hi' * hi, tris=16000 if hi else 2100, tex=2048 if hi else 512, vox=0.018 if hi else 0.027); u.bone('base', None, 0, 0, 0); st = stone('#776b5a', '#c0b49c', '#352e25', 0.04, 0.85, 1.35, 6); rs = np.random.RandomState(5); s = ell((0, 0, 0), (1.0, 0.98, 1.02))
     for i in range(26): d = nrm(rs.normal(size=3)); s = s.cut(half(d * rs.uniform(0.79, 0.91), -d), 0.018)
     for i in range(5): d = nrm(rs.normal(size=3)); e = nrm(np.cross(d, rs.normal(size=3))); s = s.cut(half(d * 0.8 + e * 0.35, -nrm(d + e * 0.9)).keep(half(d * 0.72, d), 0.01), 0.012)  # pieces knocked off its corners, with a step left behind
     s = s.disp(lambda P: 0.02 * np.abs(noise(P * V(1, 2.6, 1) + 0.12 * m1(noise(P, 3, 4)), 5, 8)) + 0.012 * noise(P, 12, 9), 0.03)
@@ -144,7 +144,7 @@ def boulder():
     def mark(P, N, M): w = np.clip(f(P, N), 0, 1); M.team[:] = np.maximum(M.team, w); M.col[:] = mix(M.col, V(0.6, 0.6, 0.6) * (0.75 + 0.5 * m1(M.col.mean(1))), m1(w))
     def seat(d):  # out from the middle to where the band's face is
         t = np.linspace(1.4, 0.6, 400, dtype=np.float32); v = b0(m1(t) * d.astype(np.float32)); k = int(np.argmax(v < 0)); return d * float(t[k])
-    b0 = s.grow(0.035); u.paint(mark); u.group('band', vox=0.018); u.add(b0.keep(Shape(lambda P: np.abs(P[:, 0]) - 0.1, V(-0.11, -1.1, -1.1), V(0.11, 1.1, 1.1)), 0.012), 'base', iron(0.42, 0.8), g='band', k=0)
+    b0 = s.grow(0.035); u.paint(mark); u.group('band', vox=0.012 if hi else 0.018); u.add(b0.keep(Shape(lambda P: np.abs(P[:, 0]) - 0.1, V(-0.11, -1.1, -1.1), V(0.11, 1.1, 1.1)), 0.012), 'base', iron(0.42, 0.8), g='band', k=0)
     for a in np.arange(10) * 0.6283: u.add(ell(seat(V(0, np.sin(a), np.cos(a))), 0.055), 'base', bronze(), g='band', k=0.01)
     return u
 
@@ -164,6 +164,6 @@ def bits():  # everything that flies, each on its own bone, one picture
     u.add(Shape(fn, V(9.55, -0.03, -0.2), V(10.45, 0.03, 0.43)), 'fan', fm, g='g5', k=0)
     u.add(cyl(o(6, 0, -0.42, 0), o(6, 0, 0.42, 0), 0.17, 0.02).disp(lambda P: 0.012 * noise(P * V(1, 0.3, 1), 14, 3), 0.02), 'log', blend(wood('#7a5a3c', '#33220f', (0, 1, 0), 16, 0.9, 0, 0.012), blend(plain('#d9b783', 0.8), plain('#a37a45', 0.8), lambda P, N: ss(0, 0.5, np.sin(np.hypot(P[:, 0] - 12, P[:, 2]) * 210))), lambda P, N: ss(0.6, 0.8, np.abs(N[:, 1]))), g='g6', k=0); u.add(tor(o(6, 0, 0.12, 0), 0.175, 0.03, (0, 1, 0.1)), 'log', teamcloth(1, weave=0), g='g6', k=0.004); u.add(cone(o(6, 0.1, 0.1, 0.05), o(6, 0.28, 0.24, 0.1), 0.05, 0.035), 'log', wood('#7a5a3c', '#33220f'), g='g6', k=0.02)
     u.add(tor(o(7, 0, 0, 0), 0.1, 0.03, (0, 0, 1)), 'leash', leather('#5a3b20'), g='g7', k=0); return u
-ALL = dict(watch=watch, cog=cog, furnace=furnace, trap=trap, boulder=boulder, bits=bits)
+ALL = dict(watch=watch, cog=cog, furnace=furnace, trap=trap, boulder=boulder, boulder_hi=lambda: boulder(1), bits=bits)
 if __name__ == '__main__':
     for n in sys.argv[1].split(','): make(ALL[n](), quick='quick' in sys.argv)

@@ -27,10 +27,10 @@ void main(){
     float edge=smoothstep(.24,.03,d+(a.b-.5)*.20+sin(uT*1.3+s.x*2.+s.z*3.)*.03); float fm=edge*smoothstep(.18,.75,b.b*.7+a.a*.5)*.85+smoothstep(.45,.9,a.b*b.b*1.5)*.28; col=mix(col,vec3(.78,.87,.85)*(1.-ratio*.45),clamp(fm,0.,.62)); w=s; h=${WATER};
   } else if(fall>.02){ // water coming down in strands, faster as it falls, over the wet rock painted behind it
     float al=clamp((m.g-.5)*2.4,0.,1.);
-    float X=vS.x+sin(vS.y*1.7+vS.x*3.)*.035, Y=vS.y+sin(vS.x*7.)*.12; float g0=texture2D(tW,vec2(X*.23,Y*.012+uT*.045)).b, g1=texture2D(tW,vec2(X*.95+.21,Y*.024+uT*.17)).b, g2=texture2D(tW,vec2(X*2.6+.31,Y*.040+uT*.31)).b, g3=texture2D(tW,vec2(X*6.3+.13,Y*.075+uT*.52)).b;
-    float up=texture2D(tM,uv+vec2(0.,.002+.011*g2)).g*.5+texture2D(tM,uv+vec2(0.,.001+.022*g1*g1)).g*.5, dn=texture2D(tM,uv-vec2(0.,.004+.030*g3*g2)).g*.5+texture2D(tM,uv-vec2(0.,.040*g1)).g*.5; float lip=smoothstep(.66,.42,up), foot=smoothstep(.68,.40,dn);
-    float q=g0*.20+g1*.32+g2*.28+g3*.20; float body=smoothstep(.30,.52,q+(al-.5)*.34+lip*.10), white=smoothstep(.44,.66,q+(al-.5)*.10+lip*.09+foot*.13), glint=smoothstep(.60,.78,g2*.55+g3*.45);
-    vec3 wt=mix(col*.55+vec3(.030,.062,.066),vec3(.33,.46,.47),body); wt=mix(wt,vec3(.80,.90,.90),white*.88); wt+=vec3(.16,.18,.17)*glint*body; wt*=1.-ratio*.30; col=mix(col,wt,smoothstep(.0,.35,al+(g2-.5)*.5+(g3-.5)*.3)*(.55+.45*body)); }
+    float X=vS.x+sin(vS.y*1.7+vS.x*3.)*.05+sin(vS.y*.6+1.)*.06, Y=vS.y+sin(vS.x*7.)*.12; float g0=texture2D(tW,vec2(X*.23,Y*.020+uT*.10)).b, g1=texture2D(tW,vec2(X*.62+.21,Y*.055+uT*.33)).b, g2=texture2D(tW,vec2(X*1.7+.31,Y*.13+uT*.80)).b, g3=texture2D(tW,vec2(X*4.3+.13,Y*.29+uT*1.75)).b, g4=texture2D(tW,vec2(X*1.3+.71,vS.y*.004)).b;
+    float up=(texture2D(tM,uv+vec2(0.,.0035)).g+texture2D(tM,uv+vec2(0.,.0075)).g+texture2D(tM,uv+vec2(0.,.0125)).g+texture2D(tM,uv+vec2(0.,.0180)).g)*.5-1., dn=texture2D(tM,uv-vec2(0.,.004+.030*g3*g2)).g*.5+texture2D(tM,uv-vec2(0.,.040*g1)).g*.5; up=clamp(up*2.2-.1,0.,1.); float foot=smoothstep(.68,.40,dn), rag=al+(g4-.5)*1.1+(g1-.5)*.5+(g3-.5)*.25;
+    float q=g0*.36+g1*.34+g2*.20+g3*.10; float body=smoothstep(.20,.46,q+(al-.5)*.26), white=smoothstep(.36,.66,q+(al-.5)*.14+foot*.15+(1.-up)*.05), glint=smoothstep(.62,.82,g2*.5+g3*.5);
+    vec3 tone=mix(vec3(1.),uSky*1.7/max(max(uSky.r,uSky.g),uSky.b)*.62,.55); vec3 wt=mix(col*.50+vec3(.030,.050,.052),vec3(.34,.42,.42),body); wt=mix(wt,vec3(.80,.87,.86),white*.86); wt+=vec3(.12,.13,.12)*glint*body; wt*=tone*(1.-ratio*.30); col=mix(col,wt,smoothstep(.02,.50,rag)*smoothstep(0.,.55,up+(g4-.5)*.9+(g2-.5)*.4+.10)*(.50+.50*body)); }
   float cl=sin(w.x*.21+uT*.10)*sin(w.z*.17-uT*.07+1.)+.5*sin(w.x*.37-uT*.13+w.z*.29); col*=1.-(1.-ratio)*.34*smoothstep(.15,.95,cl);
   float s=sh(w+vec3(0.,.01,0.)); col*=mix(min(ratio*1.05,1.),1.,s);
   for(int i=0;i<4;i++){ if(uL[i].w>0.){ vec3 q=w-uL[i].xyz; float r=dot(q,q)/(uL[i].w*uL[i].w); if(r<1.) col+=(col*2.6+.03)*uLC[i]*(1.-r)*(1.-r); } }

@@ -15,7 +15,7 @@ BIG = {'vsred': ('vs_red', 720, 86), 'vsblue': ('vs_blue', 720, 86), 'key': ('ke
 def big(n): o, w, q = BIG[n]; im = Image.open(W + f'cards/done/{n}.png').convert('RGB'); im.resize((w, round(im.size[1] * w / im.size[0])), Image.LANCZOS).save(A + f'ui/{o}.webp', quality=q, method=6)
 if 'cards' in what: os.makedirs(A + 'c', exist_ok=True); list(T(4).map(card, [p for p in glob.glob(W + 'cards/done/*.png') if os.path.basename(p)[:-4] not in BIG]))
 if 'cards' in what or 'big' in what: [big(n) for n in BIG if os.path.exists(W + f'cards/done/{n}.png')]
-if 'units' in what: list(T(4).map(unit, glob.glob(W + 'units/*.bin')))
+if 'units' in what: list(T(4).map(unit, [b for b in glob.glob(W + 'units/*.bin') if '_hi' not in b]))
 if 'fx' in what:
     for n, q in (('fx', 86), ('water', 90)): a = np.array(Image.open(W + f'fx/{n}.png').convert('RGBA')); Image.fromarray(np.concatenate([a[..., :3], np.repeat(a[..., 3:], 3, -1)], 1)).save(A + f'fx/{n}.webp', quality=q, method=6)
 if 'ui' in what: list(T(4).map(ui, [p for p in glob.glob(W + 'ui/*.png') if '_look' not in p]))

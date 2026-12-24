@@ -4,8 +4,8 @@ from PIL import Image
 from scipy.spatial import cKDTree
 from sdf import nrm, ss, V
 from noise import noise
-import beasts, people
-WHO = dict(fox=(beasts.fox, 1.0), hounds=(beasts.hounds, .9), goat=(beasts.goat, .9), monkeys=(beasts.monkeys, .6), moss=(beasts.moss, .8), snapper=(beasts.snapper, .55), tortoise=(beasts.tortoise, .6), henry=(people.henry, .8), kennel=(people.kennel, .8), trapper=(people.trapper, .7), fans=(people.fans, 1.0), sergeant=(people.sergeant, .8))
+import beasts, people, things
+WHO = dict(fox=(beasts.fox, 1.0), hounds=(beasts.hounds, .9), goat=(beasts.goat, .9), monkeys=(beasts.monkeys, .6), moss=(beasts.moss, .8), snapper=(beasts.snapper, .55), tortoise=(beasts.tortoise, .6), henry=(people.henry, .8), kennel=(people.kennel, .8), trapper=(people.trapper, .7), fans=(people.fans, 1.0), sergeant=(people.sergeant, .8), boulder_hi=(lambda: things.boulder(1), 1.1))
 UN = {}
 def lay(n, P, N):  # at rest points: which way the fur lies, how long, and how far the nearest bare part is
     u = UN.get(n) or UN.setdefault(n, WHO[n][0]()); D, best = [], None; gs = list(u.groups)
@@ -28,7 +28,7 @@ def coat(n, f, folder, tex, scale, dens=1.0, seed=3):
     # carry the way it lies from rest to the pose, through the triangle under it
     e1, e2 = R[t, 1] - R[t, 0], R[t, 2] - R[t, 0]; g11, g12, g22 = (e1 * e1).sum(1), (e1 * e2).sum(1), (e2 * e2).sum(1); d1, d2 = (fl * e1).sum(1), (fl * e2).sum(1); dt = np.maximum(g11 * g22 - g12 * g12, 1e-14); c1, c2 = (g22 * d1 - g12 * d2) / dt, (g11 * d2 - g12 * d1) / dt
     F = (A[t, 1] - A[t, 0]) * c1[:, None] + (A[t, 2] - A[t, 0]) * c2[:, None]; F = nrm(F - N * (F * N).sum(1, keepdims=True)); sd = nrm(np.cross(N, F)); L = L * scale * rs.uniform(.7, 1.12, k)
-    wv = noise(P.astype(np.float32), 9, seed + 5)[:, None] * .35 + rs.normal(0, .13, (k, 1)); F = nrm(F + sd * wv); lift = (1.7 if n in ('moss', 'snapper', 'tortoise') else .62) + .25 * noise(P.astype(np.float32), 14, seed + 9)[:, None] + rs.normal(0, .1, (k, 1))
+    wv = noise(P.astype(np.float32), 9, seed + 5)[:, None] * .35 + rs.normal(0, .13, (k, 1)); F = nrm(F + sd * wv); lift = (1.7 if n in ('moss', 'snapper', 'tortoise', 'boulder_hi') else .62) + .25 * noise(P.astype(np.float32), 14, seed + 9)[:, None] + rs.normal(0, .1, (k, 1))
     s = np.linspace(0, 1, 6)[None, :, None]; M = X[:, None] - N[:, None] * .006 * scale + L[:, None, None] * (F[:, None] * (s * .55 + .45 * s ** 1.6) + N[:, None] * lift[:, None] * (s - .62 * s ** 2) + np.array([0, -1, 0]) * .16 * s ** 2)
     g = rs.choice(k, max(8, k // 34), replace=False); _, j = cKDTree(X[g]).query(X); M = M + (M[g][j] - M) * (s ** 1.3 * rs.uniform(.45, .9, (k, 1, 1)))  # locks: the tips draw together
     im = np.asarray(Image.open(tex).convert('RGB'), np.float32) / 255; h, w_ = im.shape[:2]; c = im[np.clip((U[:, 1] * h).astype(int), 0, h - 1), np.clip((U[:, 0] * w_).astype(int), 0, w_ - 1)]; c = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4) * rs.uniform(.86, 1.14, (k, 1)) * rs.uniform(.72, 1.25, (len(g), 1))[j]

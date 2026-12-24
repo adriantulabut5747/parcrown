@@ -4,7 +4,7 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), pic = {}; const img = (u
 export class FlatView {
   // One broken tower cut out of its picture, with a soft rim so it melts into the ground.
   piece(pic, q, i, b) {
-    const P = this.cut || (this.cut = {}), key = q + '_' + i; if (P[key]) return P[key]; const w = pic.naturalWidth, hh = pic.naturalHeight, pw = Math.round((b[1] - b[0]) * w), ph = Math.round((b[3] - b[2]) * hh), f = this.from?.[i] || [b[0], b[2]], c = document.createElement('canvas'), x = c.getContext('2d'); c.width = pw; c.height = ph;
+    const P = this.cut || (this.cut = {}), key = q + '_' + i; if (P[key]) return P[key]; const w = pic.naturalWidth, hh = Math.round(w * 2502 / 1200), pw = Math.round((b[1] - b[0]) * w), ph = Math.round((b[3] - b[2]) * hh), f = this.from?.[i] || [b[0], b[2]], c = document.createElement('canvas'), x = c.getContext('2d'); c.width = pw; c.height = ph;
     x.drawImage(pic, Math.round(f[0] * w), hh - Math.round(f[1] * hh) - ph, pw, ph, 0, 0, pw, ph); x.globalCompositeOperation = 'destination-in'; for (const [x1, y1, k] of [[pw, 0, 26 / pw], [0, ph, 26 / ph]]) { const g = x.createLinearGradient(0, 0, x1, y1); g.addColorStop(0, '#0000'); g.addColorStop(k, '#000'); g.addColorStop(1 - k, '#000'); g.addColorStop(1, '#0000'); x.fillStyle = g; x.fillRect(0, 0, pw, ph); } return P[key] = c;
   }
   constructor(canvas, { arena, me = 0, on = () => {}, sfx = () => {} }) { this.c = canvas; this.me = me; this.on = on; this.sfx = sfx; this.a = [0, 1, 2].map((q) => (has(`a/${arena}_c${q}.webp`) ? img(url(`a/${arena}_c${q}.webp`)) : null)); this.g = null; this.pops = []; this.name = arena; }
