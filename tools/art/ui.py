@@ -250,7 +250,7 @@ def cast(name, spp=48, sh=True):
     im = np.asarray(Image.open(f'{R_}/{name}.png').convert('RGBA')).astype(np.float32) / 255; a = np.clip(.5 - s.d, 0, 1); rgb = im[..., :3]; solid_ = im[..., 3] > .5; 
     if not solid_.all(): i = edt(~solid_, return_distances=False, return_indices=True); rgb = rgb[i[0], i[1]]
     L_ = np.clip(rgb, 0, 1) ** 2.2 * 1.55; L_ = L_ * (1 + L_ / 3.2) / (1 + L_ * .62); rgb = np.clip(L_, 0, 1) ** (1 / 2.2)
-    if sh: q = blur(np.roll(a, 5, 0), 4) * .55; A2 = a + (1 - a) * q; rgb = np.where(A2[..., None] > 1e-3, rgb * a[..., None] / np.maximum(A2, 1e-3)[..., None], 0); a = A2
+    if sh: q = blur(np.concatenate([a[:5] * 0, a[:-5]]), 4) * .55; A2 = a + (1 - a) * q; rgb = np.where(A2[..., None] > 1e-3, rgb * a[..., None] / np.maximum(A2, 1e-3)[..., None], 0); a = A2
     Image.fromarray((np.concatenate([rgb, a[..., None]], 2) * 255 + .5).astype(np.uint8)).save(f'{R_}/{name}.png'); print(name, w, h, flush=True)
 if __name__ == '__main__':
     want = [x for x in PIECES] if len(sys.argv) < 2 or sys.argv[1] == 'all' else sys.argv[1].split(',')
