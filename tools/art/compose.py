@@ -30,12 +30,19 @@ def enc(c, h, r, w, q, black=None):
     if black is not None: c8[~black] = 0; h8[~black] = 0
     Image.fromarray(c8).save(f'{OUT}/{NAME}_c{q}.webp', quality=90, method=6); Image.fromarray(h8).save(f'{OUT}/{NAME}_h{q}.webp', lossless=True, method=6); Image.fromarray(m).save(f'{OUT}/{NAME}_m{q}.webp', quality=86, method=6)
 os.makedirs(OUT, exist_ok=True); sun, sky = tone.rgb(f'{SRC}/{NAME}_sun0.exr'), tone.rgb(f'{SRC}/{NAME}_sky0.exr'); H, W = sky.shape[:2]; base = make(sun, sky, data(0)); enc(*base, 0); meta = dict(w=W, h=H, boxes=BX, states=1)
+# Each broken tower on its own, cut out with its shadow. The kings' pieces overlap their neighbours', so they are kept in the empty middle of the picture.
+free = (max(b[3] for b in BX[:3]) + min(b[2] for b in BX[3:])) / 2; FROM = [[b[0], b[2]] for b in BX]; hk = max(b[3] - b[2] for b in (BX[0], BX[3])); FROM[0] = [0.02, free - hk / 2]; FROM[3] = [0.98 - (BX[3][1] - BX[3][0]), free - hk / 2]; meta['from'] = FROM
+D0 = data(0); TX = [0, -5.5, 5.5, 0, 5.5, -5.5]; full = lambda d: [zoom(a, (H / a.shape[0], W / a.shape[1]), order=0)[:H, :W] if a.shape != (H, W) else a for a in d]; D0 = full(D0)
 for q in (1, 2):
     if not all(os.path.exists(f'{SRC}/{NAME}_{p}{q}_{i}.exr') for p in ('sun', 'sky') for i in range(6)): break
-    S, K = sun.copy(), sky.copy(); M = np.zeros((H, W), bool)
+    M = np.zeros((H, W), bool); DQ = full(data(q)); O = [np.zeros((H, W, 3), np.float32)] + [np.zeros((H, W), np.float32) for _ in range(3)]
     for i, b in enumerate(BX):
         a, e = tone.rgb(f'{SRC}/{NAME}_sun{q}_{i}.exr'), tone.rgb(f'{SRC}/{NAME}_sky{q}_{i}.exr'); h, w = a.shape[:2]; x = round(b[0] * W); y = H - round(b[3] * H); h = min(h, H - y); w = min(w, W - x); a, e = a[:h, :w], e[:h, :w]; bs, bk = sun[y:y + h, x:x + w], sky[y:y + h, x:x + w]
         df = np.abs(gf(a + e, (2, 2, 0)) - gf(bs + bk, (2, 2, 0))).max(-1) / (gf(bs + bk, (2, 2, 0)).max(-1) + 0.05); al = gf(mx((df > 0.10).astype(np.float32), 9), 3); yy, xx = np.mgrid[0:h, 0:w]; ed = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)); al = np.clip(al * 1.3, 0, 1) * np.clip(ed / 10, 0, 1); al = al[..., None]
-        S[y:y + h, x:x + w] += (a - S[y:y + h, x:x + w]) * al; K[y:y + h, x:x + w] += (e - K[y:y + h, x:x + w]) * al; M[y:y + h, x:x + w] = True
-    enc(*make(S, K, data(q)), q, M); meta['states'] = q + 1
+        m = 24; Y0, Y1, X0, X1 = max(0, y - m), min(H, y + h + m), max(0, x - m), min(W, x + w + m); c = np.s_[Y0:Y1, X0:X1]; S, K = sun[c].copy(), sky[c].copy(); k = np.s_[y - Y0:y - Y0 + h, x - X0:x - X0 + w]; S[k] += (a - S[k]) * al; K[k] += (e - K[k]) * al
+        own = lambda d: (np.abs(d[0][c] - TX[i]) < (3.15 if i in (0, 3) else 2.35)) & (np.abs(np.abs(d[2][c]) - (13 if i in (0, 3) else 9.5)) < 4.2); mine = own(D0) | own(DQ); d = [np.where(mine, u[c], v[c]) for u, v in zip(DQ, D0)]
+        fx, fy = round(FROM[i][0] * W), H - round(FROM[i][1] * H) - (round(b[3] * H) - round(b[2] * H)); hh = round(b[3] * H) - round(b[2] * H); ww = min(w, W - fx); r = make(S, K, d)
+        for o, v in zip(O, r): o[fy:fy + min(h, hh), fx:fx + ww] = v[k][:hh, :ww]
+        M[fy:fy + min(h, hh), fx:fx + ww] = True
+    enc(*O, q, M); meta['states'] = q + 1
 json.dump(meta, open(f'{OUT}/{NAME}.json', 'w')); print(meta, [(f, os.path.getsize(f'{OUT}/{f}') // 1024) for f in sorted(os.listdir(OUT)) if f.startswith(NAME)])

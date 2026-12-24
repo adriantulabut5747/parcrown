@@ -21,7 +21,8 @@ class P:
         al = (al * a)[..., None]; cc = np.asarray(col, np.float32) * ((1 - shade) + shade * (L * 1.35))[..., None]; T = s.I[y0:y1, x0:x1]; T *= 1 - al * (1 - add); T += cc * al
 def rnd(c): return np.random.default_rng(sum(map(ord, c)) * 13 + 5)
 def paint(c):
-    S = J[c]; I, z, mist = load(c); foc = json.load(open(f'{R}work/cards/{c}.cam.json'))['foc']; r = rnd(c); sky = G(median_filter((z > 1e6).astype(np.float32), 5), .8); S['fx'] = S['fx'] if c in ('storm', 'watch', 'masked', 'fox', 'trapper', 'cog', 'furnace', 'trap') else [['clouds', '#fff6e6']] + S['fx']; I = np.minimum(I, 24)
+    global W, H, yy, xx
+    S = J[c]; W, H = S.get('size', (512, 640)); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); I, z, mist = load(c); foc = json.load(open(f'{R}work/cards/{c}.cam.json'))['foc']; r = rnd(c); sky = G(median_filter((z > 1e6).astype(np.float32), 5), .8); S['fx'] = S['fx'] if c in ('storm', 'watch', 'masked', 'fox', 'trapper', 'cog', 'furnace', 'trap') else [['clouds', '#fff6e6']] + S['fx']; I = np.minimum(I, 24)
     hz = S['haze']; hc = lin(hz[0]); far = ss(.5, 1, mist); t = (1 - np.exp(-3 * mist)) * hz[1] * 1.25; I = I * (1 - t[..., None]) + hc * .95 * t[..., None]
     tp, hr = lin(S['sky'][0]), lin(S['sky'][1]); sg = ss(.02, .60, yy / H)[..., None]; w_ = (far * (.35 if 'moon' in S or c == 'storm' else .8))[..., None]; n = np.asarray(Image.fromarray((r.random((9, 5)) * 255).astype('u1')).resize((W, H), Image.BICUBIC)).astype(np.float32) / 255; I = I * (1 - w_) + (tp * .95 * (1 - sg) + hr * 1.15 * sg) * (.86 + .28 * n[..., None]) * w_
     if 'moon' in S: x, y, m, mc = S['moon']; d = np.hypot(xx / W - x, (yy / H - (1 - y)) * H / W); n = G(r.random((H, W)).astype(np.float32), 9); n = (n - n.mean()) / n.std(); I += (np.where(sky > .01, ss(m * .5 + .006, m * .5 - .006, d), 0) * sky * (1 + .10 * n) * 1.5 + np.exp(-(d / m) ** 2 * 1.4) * .22 * (.35 + .65 * sky))[..., None] * lin(mc)

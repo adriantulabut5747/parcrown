@@ -1,5 +1,6 @@
 // Reads the models made by tools/art/build.py and dresses them: one skinned mesh, two pictures, one material.
 import * as THREE from 'three';
+import { WATER } from './place.js';
 
 export function parseModel(buf) {
   const dv = new DataView(buf), hl = dv.getUint32(4, true);
@@ -40,6 +41,7 @@ export function packTextures(col, dat, aniso = 4) {
 // Things every unit's material shares: changed once a frame.
 export const world = {
   uTime: { value: 0 }, uRim: { value: new THREE.Color(0.30, 0.34, 0.42) }, uRimDir: { value: new THREE.Vector3(-0.3, 0.75, -0.6) },
+  uWet: { value: 0 }, uDeep: { value: new THREE.Vector3(1.15, 0.42, 0.5) }, uScat: { value: new THREE.Vector3(0.02, 0.085, 0.07) }, // the river, over whatever stands below its surface
 };
 // Per unit uniforms: team colour, hit flash, frozen, dissolve, fade, shade of the ground it stands on.
 export function unitMaterial(tex, opts = {}) {
@@ -49,7 +51,7 @@ export function unitMaterial(tex, opts = {}) {
     Object.assign(s.uniforms, u, world);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform vec3 uTeam, uFlashCol, uDisCol, uRim, uRimDir; uniform vec4 uTint; uniform float uFlash, uDis, uSun, uGhost, uGlow, uTime; float gTeam; vec4 gB; float gGlow;
+uniform vec3 uTeam, uFlashCol, uDisCol, uRim, uRimDir, uDeep, uScat; uniform float uWet; uniform vec4 uTint; uniform float uFlash, uDis, uSun, uGhost, uGlow, uTime; float gTeam; vec4 gB; float gGlow;
 float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}`)
       .replace('#include <map_fragment>', `vec4 tA=texture2D(map,vMapUv); gTeam=tA.a; gB=texture2D(normalMap,vNormalMapUv);
 diffuseColor.rgb=mix(tA.rgb, uTeam*(tA.r*1.55), gTeam);
@@ -67,9 +69,11 @@ if(uDis>0.) totalEmissiveRadiance+=uDisCol*3.*smoothstep(uDis+.09,uDis,disN);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 reflectedLight.directDiffuse*=uSun; reflectedLight.directSpecular*=uSun;`)
       .replace('#include <opaque_fragment>', `if(uGhost>0.){ vec3 vd=normalize(vViewPosition); float fr=pow(1.-clamp(dot(normal,vd),0.,1.),1.5); outgoingLight=mix(outgoingLight,uTeam*(.5+1.6*fr),.45); diffuseColor.a=uGhost*(.45+.55*fr);}
+if(uWet>0.){ vec3 vq=-vViewPosition-viewMatrix[3].xyz; float wy=dot(viewMatrix[1].xyz,vq), wz=dot(viewMatrix[2].xyz,vq), wx=dot(viewMatrix[0].xyz,vq), dd=${WATER.toFixed(3)}-wy+sin(wx*5.+uTime*2.6)*.018+sin(wz*7.-uTime*2.1+wx*3.)*.016;
+  if(abs(wz)<1.62&&dd>0.){ outgoingLight=outgoingLight*exp(-uDeep*dd*3.4)*(1.-.25*smoothstep(0.,.3,dd))+uScat*(1.-exp(-dd*3.2)); outgoingLight=mix(outgoingLight,vec3(.72,.84,.82),smoothstep(1.9,.5,dd/max(fwidth(dd),1e-4))*.7*step(dd,.09)); } else if(abs(wz)<1.62&&dd>-.10) outgoingLight*=.62+.38*smoothstep(0.,-.10,dd); }
 #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'unit5';
+  m.customProgramCacheKey = () => 'unit6';
   return m;
 }
 
