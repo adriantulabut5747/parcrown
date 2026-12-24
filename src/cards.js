@@ -52,6 +52,6 @@ export const CARDS = {
     skill: 'River patrol', text: 'A fin circles in the river and bites whatever tries to cross.' },
 };
 export const IDS = Object.keys(CARDS);
-export const RARE = ['Common', 'Rare', 'Epic', 'Legendary'];
+export const RARE = ['Iron', 'Bronze', 'Gold', 'Royal'];
 export const START_DECK = ['moss', 'monkeys', 'hounds', 'sergeant', 'trapper', 'goat', 'boulder', 'watch'];
 export const MAX_LEVEL = 10;

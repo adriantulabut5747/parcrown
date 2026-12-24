@@ -12,7 +12,7 @@ def make(sun, sky, d):
     X, Y, Z, I = d; H, W = sky.shape[:2]
     if X.shape != (H, W): k = (H / X.shape[0], W / X.shape[1]); X, Y, Z, I = [zoom(a, k, order=0)[:H, :W] for a in (X, Y, Z, I)]
     tot = sun + sky; ratio = (sky @ [0.2126, 0.7152, 0.0722] + 1e-4) / (tot @ [0.2126, 0.7152, 0.0722] + 1e-4)
-    f = ss(G['hz'][0], G['hz'][1], Z)[..., None] * G['hz'][2]; f = np.where(((np.abs(X) + np.abs(Y) + np.abs(Z)) < 1e-6)[..., None], 1.0, f); tot = tot * (1 - f) + np.float32(G['haze']) * f
+    f = ss(G['hz'][0], G['hz'][1], Z)[..., None] * G['hz'][2]; f = np.maximum(f, ss(-23.5, -32.6, Z)[..., None]); f = np.where(((np.abs(X) + np.abs(Y) + np.abs(Z)) < 1e-6)[..., None], 1.0, f); tot = tot * (1 - f) + np.float32(G['haze']) * f
     # The board is the stage: what lies around it is a little darker and quieter.
     out = np.maximum(ss(9.2, 12.5, np.abs(X)), np.maximum(ss(15.6, 19.5, Z), ss(15.8, 19, -Z)))[..., None]; l = (tot @ [0.2126, 0.7152, 0.0722])[..., None]; tot = tot * (1 - 0.30 * out) ; tot = tot + (l * (1 - 0.30 * out) - tot) * 0.18 * out
     c = tone.curve(tot, G['ex'], G['sat'], G['con'])
