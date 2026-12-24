@@ -4387,7 +4387,7 @@ vec3 at(vec2 s,float h,out float t){ vec3 P=vec3(s.x,s.y*CT,-s.y*ST); t=(h-E.y)/
 float sh(vec3 w){ if(uShOn<.5) return 1.; vec4 c=uShM*vec4(w,1.); vec3 q=c.xyz/c.w; if(any(greaterThan(abs(q.xy-.5),vec2(.495)))) return 1.; q.z-=.0012; vec2 px=vec2(1.1)/vec2(textureSize(tS,0));
   return (texture(tS,q+vec3(-px.x,-px.y*.4,0.))+texture(tS,q+vec3(px.x*.4,-px.y,0.))+texture(tS,q+vec3(px.x,px.y*.4,0.))+texture(tS,q+vec3(-px.x*.4,px.y,0.)))*.25; }
 void main(){
-  vec2 uv=vec2(vS.x/${vr},vS.y/${Mn})*.5+.5, m=texture2D(tM,uv).rg; float fall=smoothstep(.50,.56,m.g), wd=min(m.g,.45)*(1.-fall);
+  vec2 uv=vec2(vS.x/${vr},vS.y/${Mn})*.5+.5, m=texture2D(tM,uv).rg; float fall=smoothstep(.505,.53,m.g), wd=min(m.g,.45)*(1.-fall);
   if(wd>.02){ float a=vS.x*.8+vS.y*.33; uv+=vec2(sin(uT*1.5+a)*.62+sin(uT*2.9+a*2.7+vS.y)*.3, sin(uT*1.9+a*1.3)*.22)*wd*uWind*vec2(.0062,.0030); }
   vec4 c=texture2D(tC,uv); float h=c.a*7.*1.0039-1., t; if(abs(h)<.03) h=0.; vec3 w=at(vS,h,t); float ratio=m.r, d=0., gl=0.; vec3 col=c.rgb;
   if(h<${ke}&&fall<.5){
@@ -4399,8 +4399,8 @@ void main(){
     float spec=smoothstep(.30,.52,n.x*.7-n.y*.75)*lit; col+=uSky*(.045+.10*clamp(n.y*1.6+.3,0.,1.)); col+=uSunC*spec*.55;
     float edge=smoothstep(.24,.03,d+(a.b-.5)*.20+sin(uT*1.3+s.x*2.+s.z*3.)*.03); float fm=edge*smoothstep(.18,.75,b.b*.7+a.a*.5)*.85+smoothstep(.45,.9,a.b*b.b*1.5)*.28; col=mix(col,vec3(.78,.87,.85)*(1.-ratio*.45),clamp(fm,0.,.62)); w=s; t=ts; h=${ke};
   } else if(fall>.02){ // water coming down in strands, faster as it falls, over the wet rock painted behind it
-    float al=clamp((m.g-.5)*2.,0.,1.); vec2 f=vec2(vS.x*.62,vS.y*.045); f.x+=sin(vS.y*1.7+uT*.6)*.010; float a=texture2D(tW,f+vec2(0.,uT*.17)).b, b=texture2D(tW,f*vec2(2.6,1.6)+vec2(.31,uT*.31)).a, k=texture2D(tW,f*vec2(.55,.7)+vec2(.7,uT*.11)).r, g=texture2D(tW,f*vec2(5.2,1.2)+vec2(.13,uT*.36)).b;
-    float w2=smoothstep(.25,.95,a*.5+b*.35+g*.35), body=smoothstep(.12,.55,al*(.62+.75*k)+w2*.22*al); vec3 cw=mix(vec3(.10,.22,.25),vec3(.86,.94,.95),w2*w2*.85+.12*k); col=mix(col,cw*(1.-ratio*.30),body*(.50+.45*w2)); }
+    float al=clamp((m.g-.53)*2.2,0.,1.); vec2 f=vec2(vS.x*.55+sin(vS.y*1.3+uT*.5)*.008,vS.y*.040); float a=texture2D(tW,f+vec2(0.,uT*.17)).b, b=texture2D(tW,f*vec2(2.7,1.7)+vec2(.31,uT*.33)).b, g=texture2D(tW,f*vec2(6.1,1.5)+vec2(.13,uT*.41)).a, q=a*.45+b*.33+g*.22;
+    float th=smoothstep(.36,.66,q+al*.22-.10), hi=smoothstep(.50,.78,q+al*.10); col=mix(col,mix(vec3(.13,.21,.21),vec3(.42,.55,.55),th)*(1.-ratio*.25),al*(.22+.50*th)); col=mix(col,vec3(.80,.90,.90)*(1.-ratio*.22),al*hi*.80); }
   float cl=sin(w.x*.21+uT*.10)*sin(w.z*.17-uT*.07+1.)+.5*sin(w.x*.37-uT*.13+w.z*.29); col*=1.-(1.-ratio)*.34*smoothstep(.15,.95,cl);
   float s=sh(w+vec3(0.,.01,0.)); col*=mix(min(ratio*1.05,1.),1.,s);
   for(int i=0;i<4;i++){ if(uL[i].w>0.){ vec3 q=w-uL[i].xyz; float r=dot(q,q)/(uL[i].w*uL[i].w); if(r<1.) col+=(col*2.6+.03)*uLC[i]*(1.-r)*(1.-r); } }

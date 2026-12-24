@@ -1,7 +1,7 @@
 # Turns an arena's raw light into the pictures the game loads: colour, height of every point, and how it is lit and how it sways.
 # python3 compose.py NAME [folder with the raw light] [out folder]
 import sys, os, json, math; sys.path.insert(0, __file__.rsplit('/', 1)[0]); import numpy as np, tone
-from PIL import Image; from scipy.ndimage import gaussian_filter as gf, median_filter as mf, zoom, maximum_filter as mx, minimum_filter as mn
+from PIL import Image; from scipy.ndimage import gaussian_filter as gf, median_filter as mf, zoom, maximum_filter as mx, minimum_filter as mn, label
 A = os.path.dirname(os.path.abspath(__file__)); R = A + '/../../work'; NAME = sys.argv[1]; SRC = sys.argv[2] if len(sys.argv) > 2 else f'{R}/arena'; OUT = sys.argv[3] if len(sys.argv) > 3 else A + "/../../assets/a"
 G = dict(ex=1.0, sat=1.02, con=1.0, haze=(0.30, 0.36, 0.33), hz=(-17.0, -31.0, 0.75), lift=(0, 0, 0)); g = f'{A}/{NAME}_grade.json'
 if os.path.exists(g): G.update(json.load(open(g)))
@@ -17,12 +17,12 @@ def make(sun, sky, d):
     out = np.maximum(ss(9.2, 12.5, np.abs(X)), np.maximum(ss(15.6, 19.5, Z), ss(15.8, 19, -Z)))[..., None]; l = (tot @ [0.2126, 0.7152, 0.0722])[..., None]; tot = tot * (1 - 0.30 * out) ; tot = tot + (l * (1 - 0.30 * out) - tot) * 0.18 * out
     c = tone.curve(tot, G['ex'], G['sat'], G['con'])
     if (I == 9).any():  # behind the falling water: wet rock, so the game can pour it in strands and not as a curtain
-        m9 = I == 9; k = (~m9).astype(np.float32); near = gf(c * k[..., None], (9, 16, 0)) / (gf(k, (9, 16))[..., None] + 1e-3); rs = np.random.RandomState(4); sp = gf(rs.normal(size=(H, W)).astype(np.float32), (2.2, 5)); sp = sp / sp.std(); sm = gf(rs.normal(size=(H, W)).astype(np.float32), (9, 14)); sm = sm / sm.std(); c = np.where(m9[..., None], np.clip(near * (0.52 + 0.05 * sp + 0.07 * sm)[..., None], 0, 1), c)
-        rows = np.nonzero(m9.any(1))[0]; al9 = np.zeros((H, W), np.float32); st = gf(rs.normal(size=(H, W)).astype(np.float32), (90, 2.6)); st = st / st.std(); st2 = gf(rs.normal(size=(H, W)).astype(np.float32), (26, 1.3)); st2 = st2 / st2.std(); xx = np.arange(W)
-        L = np.array([np.nonzero(m9[y])[0][0] for y in rows], np.float32); Rr = np.array([np.nonzero(m9[y])[0][-1] for y in rows], np.float32); L, Rr = gf(L, 8), gf(Rr, 8)
-        for y, a, b in zip(rows, L, Rr): u = (xx - (a + b) / 2) / ((b - a) / 2 + 1); v = (y - rows[0]) / len(rows); al9[y] = np.clip((1.02 - np.abs(u) ** 1.0) * 2.6 + 0.42 * st[y] + 0.22 * st2[y] - 0.12, 0, 1) * np.clip(v / 0.05, 0, 1)
-        al9 = al9 * m9
-    w = np.where(I == 9, 0, np.where(I == 2, 0.40, np.where(I == 1, 0.22, 0))); w = np.where(I == 1, w * np.clip(Y / 0.5, 0.15, 1.6), w); w = gf(w, 1.2 * H / 2502 + 0.4); w = np.where(I == 9, 0.5 + 0.5 * gf(al9, 0.6) if (I == 9).any() else 0, w); h = np.where(np.abs(Y) < 0.06, 0, Y); h = np.where(I == 1, np.minimum(h, 0.35), h)
+        lb, n = label(I == 9); big = np.argmax(np.bincount(lb.ravel())[1:]) + 1; full = mx((I == 9), 5); m9 = mx(lb == big, 5); k = (~full).astype(np.float32); near = gf(c * k[..., None], (7, 22, 0)) / (gf(k, (7, 22))[..., None] + 1e-3); rs = np.random.RandomState(4); nz = lambda sy, sx: (lambda q: q / q.std())(gf(rs.normal(size=(H, W)).astype(np.float32), (sy, sx)))
+        rock = nz(2.0, 5) * 0.09 + nz(7, 9) * 0.10 + nz(1.0, 1.6) * 0.05; led = np.clip(nz(1.3, 16) - 1.1, 0, 1) * 0.35; pit = near * np.where(m9, 0.62, 0.9)[..., None] * (1 + rock - led)[..., None]; mk = gf(full.astype(np.float32), 0.7)[..., None]; c = c + (np.clip(pit, 0, 1) - c) * np.clip(mk * 1.6, 0, 1)
+        rows = np.nonzero(m9.any(1))[0]; al9 = np.zeros((H, W), np.float32); st = nz(120, 3.4); st2 = nz(34, 1.5); xx = np.arange(W); L = gf(np.array([np.nonzero(m9[y])[0][0] for y in rows], np.float32), 14); Rr = gf(np.array([np.nonzero(m9[y])[0][-1] for y in rows], np.float32), 14)
+        for y, a, b in zip(rows, L, Rr): v = (y - rows[0]) / len(rows); hw = (b - a) / 2 * (0.62 + 0.30 * v); u = (xx - (a + b) / 2) / hw; al9[y] = np.clip((1.0 - np.abs(u)) * 1.5 + 0.34 * st[y] + 0.24 * st2[y], 0, 1)
+        al9 = gf(al9 * m9, 0.8)
+    w = np.where(I == 9, 0, np.where(I == 2, 0.40, np.where(I == 1, 0.22, 0))); w = np.where(I == 1, w * np.clip(Y / 0.5, 0.15, 1.6), w); w = gf(w, 1.2 * H / 2502 + 0.4); w = np.where(I == 9, 0, w); w = np.where(al9 > 0.02, 0.5 + 0.5 * al9, w) if (I == 9).any() else w; h = np.where(np.abs(Y) < 0.06, 0, Y); h = np.where(I == 1, np.minimum(h, 0.35), h)
     return c, h, np.clip(ratio, 0, 1), w
 def enc(c, h, r, w, q, black=None):
     H, W = h.shape; h8 = np.clip((h + 1) / 7 * 255 + 0.5, 0, 255).astype(np.uint8); h8 = mf(h8, 3); hh, hw = H // 2, W // 2; half = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((hw, hh), Image.BOX))
