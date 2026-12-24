@@ -8,6 +8,8 @@ export class Tiles {
     const key = g.card + S.es.length; if (!this.on || g.card !== this.card) { this.t = 0; this.on = true; this.card = g.card; this.key = ''; } if (key !== this.key || S.tick - this.at > 5) { this.key = key; this.at = S.tick; legal(S, me, g.card, this.want); }
     const i = Math.floor(me ? GW - g.x : g.x), j = Math.floor((me ? g.y : GH - g.y) - (CARDS[g.card].where === 'river' ? 0 : 1e-6)); this.i = i; this.j = j; this.cov.fill(0); for (const [a, b, k] of cover(g.card)) { const x = i + a, y = j + b; if (x >= 0 && y >= 0 && x < GW && y < GH) this.cov[y * GW + x] = k; }
   }
+  // Only the squares where the card may go, spreading up from the hand.
+  open(S, me, card) { if (!this.on || card !== this.card) { this.t = 0; this.on = true; this.card = card; this.key = ''; this.i = 9; this.j = GH; } const key = card + S.es.length; if (key !== this.key || S.tick - this.at > 5) { this.key = key; this.at = S.tick; legal(S, me, card, this.want); } this.cov.fill(0); }
   hide() { this.on = false; }
   // Something came down at view place x, z: the squares jump outwards from it.
   drop(x, z, mine, r = 2, k = 1) { if (this.drops.length > 7) this.drops.shift(); this.drops.push({ i: Math.floor(x + 9) + .5, j: Math.floor(z + 16) + .5, x: x + 9, y: z + 16, mine, r, k, t: 0 }); }
