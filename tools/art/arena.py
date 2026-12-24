@@ -80,13 +80,13 @@ t = math.radians(TILT); s = bpy.context.scene; hv = max(-FV0, FV1); c = cam((0, 
 def go(out, st, border=None):
     T = towers(st)
     if border: s.render.use_border = True; s.render.use_crop_to_border = True; s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = border
-    render(f'{R_}/arena/{out}', True)
+    render(f'{R_}/{os.environ.get("PRE", "arena")}/{out}', True)
     for o in T: me_ = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(me_)
 if PASS == 'data':
     cycles(1, False, 0); s.cycles.use_adaptive_sampling = False; s.cycles.pixel_filter_type = 'BOX'; s.cycles.filter_width = 0.01; vl = s.view_layers[0]; vl.use_pass_position = True; vl.use_pass_object_index = True; s.render.image_settings.media_type = 'MULTI_LAYER_IMAGE' if hasattr(s.render.image_settings, 'media_type') else s.render.image_settings.file_format
     import itertools
     for q in range(3):
-        T = towers([q] * 6); s.render.filepath = os.path.abspath(f'{R_}/arena/{NAME}_data{q}.exr'); s.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; bpy.ops.render.render(write_still=True)
+        T = towers([q] * 6); s.render.filepath = os.path.abspath(f'{R_}/{os.environ.get("PRE", "arena")}/{NAME}_data{q}.exr'); s.render.image_settings.file_format = 'OPEN_EXR_MULTILAYER'; bpy.ops.render.render(write_still=True)
         for o in T: me_ = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(me_)
 else:
     cycles(SPP, True); q = int(sys.argv[5]) if len(sys.argv) > 5 else 0

@@ -41,7 +41,7 @@ export class Battle {
     if (this.live && !this.drv.hold) {
       this.acc += dt * slow * (this.drv.pace || 1); let n = 0; const T = 1 / TPS;
       while (this.acc >= T) { if (S.over && S.tick - S.over > 60) { this.acc = 0; break; } const c = this.drv.take(S.tick); if (!c) { this.acc = T; this.stall += dt; break; } this.stall = 0; step(S, c); this.drv.after?.(S); v.sync(S); this.acc -= T; if (++n > 7 && !this.drv.behind?.(S.tick)) { this.acc = 0; break; } if (n > 160) break; this.after?.(S); }
-      if (n) { this.hand(); this.hud(); } this.banner.classList.toggle('on', this.stall > 0.9 || !!this.drv.note); if (this.drv.note) this.banner.textContent = this.drv.note; else if (this.stall > 0.9) this.banner.textContent = 'Waiting for the other phone';
+      if (n) { this.hand(); this.hud(); } this.banner.classList.toggle('on', !S.over && (this.stall > 0.9 || !!this.drv.note)); if (this.drv.note) this.banner.textContent = this.drv.note; else if (this.stall > 0.9) this.banner.textContent = 'Waiting for the other phone';
     }
     this.ink(dt); this.later(); v.ghostFrame(dt); v.frame(Math.min(dt, 0.05) * slow, clamp(this.acc * TPS, 0, 1));
   }
