@@ -143,10 +143,10 @@ def hexc(h):
 def to_srgb(c): c = np.clip(c, 0, 1); return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
 
 class Mat:  # what a material says at some points
-    __slots__ = ('col', 'h', 'rough', 'metal', 'team', 'glow')
+    __slots__ = ('col', 'h', 'rough', 'metal', 'team', 'glow', 'fl', 'fw')  # fl, fw: which way fur lies and how long it is (only for paintings)
     def __init__(s, n, col=None, h=0, rough=0.7, metal=0, team=0, glow=0):
         s.col = np.broadcast_to(np.asarray(col, np.float32), (n, 3)).copy(); f = lambda v: np.broadcast_to(np.asarray(v, np.float32), (n,)).copy()
-        s.h = f(h); s.rough = f(rough); s.metal = f(metal); s.team = f(team); s.glow = f(glow)
+        s.h = f(h); s.rough = f(rough); s.metal = f(metal); s.team = f(team); s.glow = f(glow); s.fl = np.zeros((n, 3), np.float32); s.fw = f(0)
 
 class Unit:
     def __init__(s, name, tris=3200, tex=512, vox=0.014):
@@ -196,9 +196,10 @@ class Unit:
             if not len(i): continue
             m = p['mat'](P[i], N[i], p['s']); W = w[i]; tot[i] += W
             out.col[i] += m.col * W[:, None]
-            for a in ('h', 'rough', 'metal', 'team', 'glow'): getattr(out, a)[i] += getattr(m, a) * W
+            out.fl[i] += m.fl * W[:, None]
+            for a in ('h', 'rough', 'metal', 'team', 'glow', 'fw'): getattr(out, a)[i] += getattr(m, a) * W
         tot = np.maximum(tot, 1e-6); out.col /= tot[:, None]
-        for a in ('h', 'rough', 'metal', 'team', 'glow'): setattr(out, a, getattr(out, a) / tot)
+        for a in ('h', 'rough', 'metal', 'team', 'glow', 'fw'): setattr(out, a, getattr(out, a) / tot)
         for fn, gg in s.paints:
             if gg is None or g in gg: fn(P, N, out)
         return out

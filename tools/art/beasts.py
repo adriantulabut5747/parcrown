@@ -82,7 +82,7 @@ def moss():
     for s in (1, -1): u.add(tube([(s * 0.28 + 0.004 * np.cos(a) * 0, 0.36 + 0.055 * (1 - a / 14) * np.sin(a), 0.04 + 0.055 * (1 - a / 14) * np.cos(a), 0.009) for a in np.linspace(0, 11, 14)], 2), 'body', plain('#d8c89a', 0.8, glow=0.15), k=0.004)
     for b, z in (('f', 0.17), ('b', -0.17)): u.both(cone((0.16, 0.2, z * 0.9), (0.18, 0.07, z * 1.1), 0.085, 0.082).disp(lambda P: 0.012 * noise(P, 9, 2), 0.015), b + 'L', st, k=0.02); u.both(ell((0.183, 0.045, z * 1.1 + 0.015), (0.092, 0.045, 0.095)).cut(half((0, 0.004, 0), (0, 1, 0)), 0.01), b + 'L', st2, k=0.015); [u.both(ell((0.145 + j * 0.036, 0.028, z * 1.1 + 0.098), (0.017, 0.02, 0.016)), b + 'L', bony('#6b6353', '#3a342a'), k=0.006) for j in range(3)]
     shroom(u, 'cap', (0.06, 0.62, -0.05), 0.13, 0.085); shroom(u, 'cap', (-0.05, 0.63, 0.03), 0.08, 0.05); shroom(u, 'body', (-0.17, 0.5, -0.09), 0.055, 0.036)
-    scarf(u, 'body', (0, 0.27, 0.2), 0.165, 0.032, (0, 0.35, 1), sx=(1.12, 1, 1), knot=(0.12, 0.14, 0.25), L=0.1); return u
+    u.group('gear', vox=0.0115); scarf(u, 'body', (0, 0.285, 0.225), 0.196, 0.04, (0, 0.3, 1), sx=(1.14, 1, 1), knot=(0.17, 0.15, 0.3), L=0.13, g='gear', m=teamcloth(1, weave=0.5, fold=0.03)); return u
 def shroom(u, bone, c, h, r, g='body', col='#c23a26'):
     x, y, z = c; u.add(tube([(x, y - 0.03, z, r * 0.36), (x + r * 0.1, y + h * 0.5, z, r * 0.3), (x + r * 0.05, y + h, z, r * 0.28)], 4), bone, plain('#efe4cc', 0.7), g=g, k=0.01)
     dots = lambda P, N: ss(0.36, 0.28, cells(P, 1.55 / r * 1.0, 5)[0]) * (N[:, 1] > 0.05); capm = blend(blend(plain(col, 0.35), plain('#fff4df', 0.6), dots), plain('#e8d3b0', 0.8), lambda P, N: ss(0.0, -0.3, N[:, 1])); u.add(ell((x + r * 0.05, y + h, z), (r, r * 0.72, r)).cut(half((x, y + h - r * 0.12, z), (0, 1, 0)), 0.01), bone, capm, g=g, k=0.004)
@@ -235,8 +235,8 @@ def band3(c, r, h, t):  # a strap round a body that runs along z
 def beakm(col, dark, mouth, w, nos, nr, up):  # horn with growth lines, a mouth line and two nostrils
     b = bony(col, dark, 0.4); X = V(*nos)
     def f(P, N, s):
-        M = b(P, N, s); g = np.sin((P[:, 2] * 0.8 - P[:, 1]) * 260 + 5 * noise(P, 9, 3)); d = np.abs(P[:, 1] - mouth(P)); a = ss(w, w * 0.35, d); q = np.linalg.norm((np.abs(P) * V(1, 0, 0) + P * V(0, 1, 1) - X) * V(1, 1.5, 0.6), axis=1); n = ss(nr, nr * 0.55, q); t = ss(0.35, 0.9, noise(P, 14, 6) * 0.5 + 0.5)
-        M.col = M.col * (0.9 + 0.1 * m1(g)) * (1 - 0.28 * m1(t)); M.col = mix(M.col, hexc('#1c140a'), m1(np.clip(a + n, 0, 1) * 0.94)); M.h = M.h + 0.0012 * g - w * 0.5 * a - nr * 0.45 * n; return M
+        M = b(P, N, s); g = np.sin((P[:, 2] * 0.8 - P[:, 1]) * 120 + 6 * noise(P, 9, 3)); d = np.abs(P[:, 1] - mouth(P)); a = ss(w, w * 0.35, d); q = np.linalg.norm((np.abs(P) * V(1, 0, 0) + P * V(0, 1, 1) - X) * V(1, 1.5, 0.6), axis=1); n = ss(nr, nr * 0.55, q); t = ss(0.35, 0.9, noise(P, 14, 6) * 0.5 + 0.5)
+        M.col = M.col * (0.975 + 0.025 * m1(g)) * (1 - 0.34 * m1(t)); M.col = mix(M.col, hexc('#1c140a'), m1(np.clip(a + n, 0, 1) * 0.94)); M.h = M.h + 0.0003 * g - w * 0.5 * a - nr * 0.45 * n; return M
     return f
 def turtlebones(u, k, neck, head, tail=True):
     u.bone('body', None, 0, 0.3 * k, 0); u.bone('shell', 'body', 0, 0.34 * k, 0); u.bone('neck', 'body', 0, neck[0], neck[1]); u.bone('head', 'neck', 0, head[0], head[1]); u.bone('jaw', 'head', 0, head[0] - 0.05 * k, head[1] + 0.05 * k)

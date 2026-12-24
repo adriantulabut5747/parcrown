@@ -23,7 +23,7 @@ def fur(c, dark=None, tip=None, flow=(0, -0.4, -1), f=34, rel=0.006, rough=0.82,
         t = np.clip(lock * 1.0 + hair * 0.75 + fine * 0.35, -1, 1)
         big = fbm(P, 3.2, 2, seed + 41)
         col = np.where(m1(t) > 0, mix(c, tip, m1(t * 0.55)), mix(c, dark, m1(-t * 0.8))) * (1 + 0.22 * m1(big))
-        return Mat(len(P), col, rel * (lock * 0.9 + hair * 0.6 + fine * 0.25), np.clip(rough - 0.1 * t, 0.3, 1))
+        M = Mat(len(P), col, rel * (lock * 0.9 + hair * 0.6 + fine * 0.25), np.clip(rough - 0.1 * t, 0.3, 1)); M.fl = d.astype(np.float32); M.fw = np.full(len(P), 1.5 / f, np.float32); return M
     return g
 
 def skin(c, blush=None, rough=0.5):
@@ -79,7 +79,7 @@ def moss(c='#6c8a4c', lit='#a3b878', dark='#2f4522', f=20, rel=0.016, seed=0):
         a, b, i = cells(P, f, seed); a2, b2, i2 = cells(P, f * 2.7, seed + 3); hu = np.clip(0.75 - a, 0, 1); n = fbm(P, 5, 3, seed + 6); fi = noise(P * V(1, 0.4, 1), 85, seed + 7)
         t = np.clip(hu * 1.5 - 0.35 + n * 0.5 + fi * 0.35 + (0.5 - a2) * 0.4, -1, 1); up = m1(ss(-0.3, 0.9, N[:, 1]))
         col = np.where(m1(t) > 0, mix(c, lit, m1(t) * (0.35 + 0.65 * up)), mix(c, dark, m1(-t))) * (0.9 + 0.2 * m1(i))
-        return Mat(len(P), col, rel * hu + rel * 0.35 * np.clip(0.6 - a2, 0, 1) + 0.0015 * fi, 0.95)
+        M = Mat(len(P), col, rel * hu + rel * 0.35 * np.clip(0.6 - a2, 0, 1) + 0.0015 * fi, 0.95); M.fl = nrm(np.stack([noise(P, 7, 4), noise(P, 7, 5) - 0.3, noise(P, 7, 6)], 1)).astype(np.float32); M.fw = 0.03 + 0.012 * n; return M
     return g
 
 def scales(c, lit, dark, f=(16, 16, 16), rel=0.008, seed=0, rough=0.5, belly=None, jit=0.55):
@@ -135,7 +135,8 @@ def glow(c, k=1.0): c = hexc(c); return lambda P, N, s: Mat(len(P), c, 0, 0.5, 0
 def blend(a, b, w):  # two materials by a mask w(P, N) from 0 to 1
     def g(P, N, s):
         A, B = a(P, N, s), b(P, N, s); t = np.clip(w(P, N), 0, 1); A.col = mix(A.col, B.col, m1(t))
-        for k in ('h', 'rough', 'metal', 'team', 'glow'): setattr(A, k, mix(getattr(A, k), getattr(B, k), t))
+        A.fl = mix(A.fl, B.fl, m1(t))
+        for k in ('h', 'rough', 'metal', 'team', 'glow', 'fw'): setattr(A, k, mix(getattr(A, k), getattr(B, k), t))
         return A
     return g
 TEAM = '#c9c9c9'  # cloth that takes the side's colour in the game

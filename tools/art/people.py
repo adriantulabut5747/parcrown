@@ -83,8 +83,8 @@ def katana(u, bone='wR', at=(-0.295, 0.355, 0.045), L=0.66, wrap=None, g='blade'
 SK = dict(fair='#f0c39c', tan='#d79a6a', deep='#8a5230', warm='#e6ae82')
 
 def masked():
-    u = Unit('masked', tris=3300); C = '#2d3b57'; hood = cloth(C, 0, fold=0.012, ffold=6, seed=2); dk = cloth('#23262f', 0, seed=4)
-    person(u, skin(SK['fair']), cloth('#2a3247', 64, seed=5, fold=0.01), cloth('#262a36', 60, seed=6, fold=0.01), leather('#22201f', 0.6), leather('#17171b', 0.5))
+    u = Unit('masked', tris=3300); C = '#2f343f'; hood = cloth(C, 0, fold=0.012, ffold=6, seed=2); dk = cloth('#23262f', 0, seed=4)
+    person(u, skin(SK['fair']), cloth('#2b2f39', 64, seed=5, fold=0.01), cloth('#262933', 60, seed=6, fold=0.01), leather('#22201f', 0.6), leather('#17171b', 0.5))
     face(u, 0.082, 0.935, 0.026, 0.05, brow='#2b1a12', by=0.074, bw=0.045, slant=0.02, blush=0.15)
     slit = box((0, 0.94, 0.25), (0.19, 0.068, 0.16), 0.055); H = ell((0, 0.955, -0.005), (0.312, 0.298, 0.303)).disp(lambda P: 0.007 * np.sin(P[:, 1] * 58 + P[:, 0] * 14 + 3 * noise(P, 4, 2)) * ss(0.08, 0.14, np.abs(P[:, 1] - 0.94)), 0.02)
     u.add(H.cut(slit, 0.02), 'head', hood, g='head', k=0.0, soft=0.002); u.add(tor((0, 0.94, 0.0), 0.3, 0.018, (0, 0.15, 1)).keep(half((0, 0, 0.0), (0, 0, -1)), 0.01), 'head', hood, g='head', k=0.02)
@@ -94,10 +94,10 @@ def masked():
         e = ss(0.16, 0.0, f); lit = ss(0.30, 0.17, f) * ss(0.12, 0.17, f); hem = ss(0.035, 0.0, np.abs(f - 0.30)) * (np.sin(np.arctan2(P[:, 0], P[:, 2]) * 130 + k * 2) > 0)
         c = np.clip(M.col * 1.35, 0, 1) * (1 + 0.16 * m1(np.sin(k * 2.7))); c = mix(c, c * 0.42, m1(e * on)); c = mix(c, np.clip(c * 1.7 + 0.02, 0, 1), m1(lit * on)); M.col[:] = mix(M.col, mix(c, np.clip(c * 2.0 + 0.03, 0, 1), m1(hem * on * 0.5)), m1(on)); M.h[:] = M.h + on * 0.004 * (ss(0.0, 0.2, f) - 0.6 * f)
     u.paints.append((wound, ('head',)))
-    u.add(hband(0.312, 0.298, 0.303, 1.06, 0.034, 0.011, tilt=-7), 'head', dk, g='head', k=0.0)
+    u.add(hband(0.312, 0.298, 0.303, 1.075, 0.05, 0.013, tilt=-7), 'head', teamcloth(1, weave=0, fold=0.008), g='head', k=0.0)
     u.group('plate', vox=0.0075); u.add(ell((0, 0.955, 0), (0.333, 0.32, 0.326)).keep(box((0, 1.07, 0.3), (0.115, 0.043, 0.2), 0.014, rx(-6)), 0.004).cut(ell((0, 0.955, 0), (0.317, 0.302, 0.31))), 'head', metal('#9aa5b4', 0.28, 0.5, (1, 0, 0)), g='plate', k=0)
     for s in (1, -1): u.add(ell((s * 0.088, 1.068, 0.306), 0.0115), 'head', metal('#dfe5ec', 0.25), g='plate', k=0.002)
-    tails(u, 'head', (0.03, 1.03, -0.3), (0.12, -0.35, -1), cloth(C, 0, fold=0.002), 2, 0.36, 0.045)
+    tails(u, 'head', (0.03, 1.03, -0.3), (0.12, -0.35, -1), teamcloth(1, weave=0, fold=0.004), 2, 0.36, 0.05)
     # The red and gold sash, in the side's colour, with its hanging ends.
     sash = teamcloth(0.95, weave=0, fold=0.008); u.add(band(0.415, 0.158, 0.137, 0.044, 0.014), 'hips', sash, k=0.006); u.add(band(0.415, 0.165, 0.144, 0.009, 0.014), 'hips', gold(0.35), k=0.002)
     tails(u, 'hips', (0.11, 0.4, -0.12), (0.12, -1, -0.12), sash, 2, 0.22, 0.03, ('sash1', 'sash2'), sp=0.05, seed=2)
@@ -124,7 +124,7 @@ def fans():
         c = M.col * (1 - 0.22 * m1(ss(0.7, 1.0, b) * on)); c = mix(c, np.clip(c * 1.75 + 0.03, 0, 1), m1(ring * 0.55)); c = mix(c, hexc('#d6a23e'), m1(ring * g * 0.9)); M.col[:] = c; M.h[:] = M.h + ring * 0.0025; M.rough[:] = M.rough - 0.2 * ring
     u.paints.append((damask, ('head',)))
     # A gold comb across the brow and a jewel.
-    u.group('plate', vox=0.0075); u.add(hband(0.31, 0.298, 0.302, 1.065, 0.017, 0.013, tilt=-9), 'head', gold(), g='plate', k=0.0); u.add(ell((0, 1.1, 0.29), (0.032, 0.036, 0.02)), 'head', glass('#8a0f1e', 0.08), g='plate', k=0.002); u.both(ell((0.06, 1.095, 0.282), (0.016, 0.02, 0.013)), 'head', gold(), g='plate', k=0.002)
+    u.add(hband(0.312, 0.299, 0.303, 1.105, 0.05, 0.012, tilt=-9), 'head', teamcloth(1, weave=0, fold=0.008), g='head', k=0.0); u.group('plate', vox=0.0075); u.add(hband(0.31, 0.298, 0.302, 1.057, 0.013, 0.017, tilt=-9), 'head', gold(), g='plate', k=0.0); u.add(hband(0.31, 0.298, 0.302, 1.155, 0.008, 0.015, tilt=-9), 'head', gold(), g='plate', k=0.0); u.add(ell((0, 1.1, 0.29), (0.032, 0.036, 0.02)), 'head', glass('#8a0f1e', 0.08), g='plate', k=0.002); u.both(ell((0.06, 1.095, 0.282), (0.016, 0.02, 0.013)), 'head', gold(), g='plate', k=0.002)
     # Ponytail out of the hood.
     u.bone('pony1', 'head', 0, 1.13, -0.24); u.bone('pony2', 'pony1', 0, 1.06, -0.42); u.bone('pony3', 'pony2', 0, 0.86, -0.5); u.group('hair', vox=0.012)
     u.add(tube([(0, 1.1, -0.2, 0.05), (0, 1.19, -0.33, 0.062), (0.01, 1.08, -0.46, 0.075), (0.015, 0.88, -0.51, 0.066), (0.0, 0.7, -0.47, 0.035), (-0.01, 0.62, -0.42, 0.006)], 5), ['pony1', 'pony2', 'pony3'], hair, g='hair', k=0.02)
@@ -270,13 +270,13 @@ def crossbow(u, bone='wR', at=(-0.295, 0.355, 0.045), g='blade', S=1.0, rich=Fal
     if rich: u.add(ell((x, y + 0.29 * k, z + 0.045), (0.024, 0.024, 0.016)), bone, glass('#0f6a4a', 0.08), g=g, k=0.002)
 
 def sergeant():
-    u = Unit('sergeant', tris=3500); f = 1.06; sk = skin(SK['warm'], '#e0836a'); coat = cloth('#4d5230', seed=5, fold=0.008)
+    u = Unit('sergeant', tris=3500); f = 1.06; sk = skin(SK['warm'], '#e0836a'); coat = cloth('#5b6138', seed=5, fold=0.008)
     person(u, sk, coat, cloth('#3d3a26', seed=6), leather('#2f1c0f', 0.28), leather('#e8dfcc', 0.6, wear=0.2), fat=f, hem=coat); face(u, 0.085, 0.9, 0.0255, 0.046, brow='#8f8a80', by=0.075, bw=0.052, bt=0.017, slant=0.016, blush=0.7); ears(u, sk); nape(u, '#a8a298')
     gy = fur('#a8a298', '#5f5a52', '#e6e1d6', (1, -0.8, 0), 24, 0.009)
     u.add(ell((0, 0.858, 0.277), (0.038, 0.034, 0.034)), 'head', sk, g='head', k=0.02); u.both(tube([(0.0, 0.825, 0.275, 0.034), (0.075, 0.81, 0.262, 0.036), (0.15, 0.83, 0.225, 0.022), (0.19, 0.875, 0.2, 0.006)], 5), 'head', gy, g='head', k=0.012); u.both(ell((0.258, 0.9, 0.07), (0.035, 0.085, 0.05)), 'head', gy, g='head', k=0.02)
     # Officer's cap: high front, gold cord, a badge.
-    capm = cloth('#474c2b', 0, seed=8, fold=0.006); u.add(band(1.045, 0.292, 0.288, 0.052, 0.013, -0.004, -5), 'head', teamcloth(0.95, weave=0), g='head', k=0.002)
-    top = Shape(lambda P: (lambda q: smax(np.sqrt((q[:, 0] / 0.35) ** 2 + ((q[:, 2] + 0.01) / 0.34) ** 2 + (q[:, 1] / 0.095) ** 2) * 0.095 - 0.095, -q[:, 1] - 0.05, 0.02))((P - V(0, 1.185, 0.0)) @ rx(-16)), V(-0.4, 1.0, -0.4), V(0.4, 1.4, 0.42)); u.add(top, 'head', capm, g='head', k=0.05); u.add(lathe((0, 1.07, 0), [(0, 0), (0.29, 0), (0.335, 0.1), (0, 0.12)], (0, 1, 0.12), 0.01), 'head', capm, g='head', k=0.04)
+    capm = cloth('#545a33', 0, seed=8, fold=0.006); u.add(band(1.045, 0.292, 0.288, 0.052, 0.013, -0.004, -5), 'head', teamcloth(0.95, weave=0), g='head', k=0.002)
+    top = Shape(lambda P: (lambda q: smax(np.sqrt((q[:, 0] / 0.35) ** 2 + ((q[:, 2] + 0.01) / 0.34) ** 2 + (q[:, 1] / 0.095) ** 2) * 0.095 - 0.095, -q[:, 1] - 0.05, 0.02))((P - V(0, 1.185, 0.0)) @ rx(-16)), V(-0.4, 1.0, -0.4), V(0.4, 1.4, 0.42)); u.add(top, 'head', blend(capm, teamcloth(1, weave=0), lambda P, N: (lambda q: ss(0.80, 0.84, np.hypot(q[:, 0] / 0.35, (q[:, 2] + 0.01) / 0.34)) * ss(0.99, 0.965, np.hypot(q[:, 0] / 0.35, (q[:, 2] + 0.01) / 0.34)) * (q[:, 1] > 0))((P - V(0, 1.185, 0.0)) @ rx(-16))), g='head', k=0.05); u.add(lathe((0, 1.07, 0), [(0, 0), (0.29, 0), (0.335, 0.1), (0, 0.12)], (0, 1, 0.12), 0.01), 'head', capm, g='head', k=0.04)
     def visor(P): q = P - V(0, 1.062, 0.13); r = np.hypot(q[:, 0], q[:, 2] * 0.98); y = -0.26 * np.clip(r - 0.16, 0, 1) - 0.75 * q[:, 0] ** 2; return np.maximum(np.maximum(np.abs(q[:, 1] - y) * 0.8 - 0.012, r - 0.262), 0.06 - q[:, 2])
     u.add(Shape(visor, V(-0.3, 0.9, 0.17), V(0.3, 1.1, 0.44)), 'head', leather('#17120e', 0.2, wear=0.1), g='head', k=0.004)
     u.group('plate', vox=0.008); u.add(tube([(-0.262, 1.07, 0.15, 0.011), (-0.125, 1.068, 0.28, 0.013), (0, 1.066, 0.318, 0.013), (0.125, 1.068, 0.28, 0.013), (0.262, 1.07, 0.15, 0.011)], 5), 'head', gold(), g='plate', k=0.002); u.add(ext((0, 1.165, 0.335), [(0, 0.065), (0.02, 0.02), (0.062, 0.02), (0.028, -0.008), (0.04, -0.055), (0, -0.026), (-0.04, -0.055), (-0.028, -0.008), (-0.062, 0.02), (-0.02, 0.02)], 0.014, rx(-18), 0.005), 'head', gold(0.2, 0.2), g='plate', k=0.002); u.both(ell((0.262, 1.042, 0.15), 0.018), 'head', gold(), g='plate', k=0.002)
@@ -301,10 +301,10 @@ def nape(u, c, y=0.93):  # short hair round the back of a head
 def kennel():
     u = Unit('kennel', tris=3500); f = 1.16; sk = skin(SK['deep'], '#a8583a'); cam = CAMO('#6f6a40', '#4b4a2c', '#8f8357')
     person(u, sk, cam, CAMO('#5a5636', '#3d3c26', '#77704a', sd=5), leather('#4a2c16', 0.5), leather('#3a2413', 0.55), fat=f, hem=cam); face(u, 0.086, 0.918, 0.0275, 0.05, brow='#1c100a', by=0.066, bw=0.05, bt=0.015, slant=0.006, blush=0.25); ears(u, sk)
-    # A half mask of leather over nose and mouth, brass studs.
-    u.add(ell((0, 0.95, 0), (0.297, 0.282, 0.29)).keep(box((0, 0.765, 0.2), (0.3, 0.083, 0.2), 0.03), 0.02), 'head', leather('#94683f', 0.5, 26, 3, 0.7), g='head', k=0.002, soft=0.002); u.add(ell((0, 0.808, 0.268), (0.07, 0.048, 0.045)), 'head', leather('#94683f', 0.5, 26, 3, 0.7), g='head', k=0.035)
-    for s in (1, -1): u.add(ell((s * 0.125, 0.812, 0.252), 0.014), 'head', bronze(), g='head', k=0.001)
-    u.both(ell((0.028, 0.796, 0.31), (0.011, 0.011, 0.007)), 'head', bronze(), g='head', k=0.001); nape(u, '#1c100a')
+    # A short dark beard, trimmed square, going grey at the chin, and a broad nose.
+    bd = blend(fur('#2c1b12', '#0e0705', '#5f402b', lambda P, N: nrm(np.stack([P[:, 0] * 1.4, -1 + 0 * P[:, 0], 0.2 + 0 * P[:, 0]], 1)), 25, 0.009, 0.75), fur('#8c8177', '#4a4038', '#c9beb0', (0, -1, 0.2), 25, 0.009, 0.75), lambda P, N: 0.75 * ss(0.075, 0.03, np.abs(P[:, 0]) + 0.02 * noise(P, 16, 3)) * ss(0.79, 0.74, P[:, 1]))
+    u.add(ell((0, 0.795, 0.09), (0.272, 0.132, 0.21)).cut(ell((0, 0.962, 0.25), (0.2, 0.152, 0.17)), 0.03), 'head', bd, g='head', k=0.014); u.both(ell((0.268, 0.86, 0.05), (0.035, 0.1, 0.06)), 'head', bd, g='head', k=0.02)
+    u.both(tube([(0.0, 0.822, 0.292, 0.02), (0.05, 0.815, 0.288, 0.023), (0.105, 0.79, 0.268, 0.013), (0.13, 0.765, 0.25, 0.005)], 5), 'head', bd, g='head', k=0.01); u.add(ell((0, 0.862, 0.285), (0.047, 0.036, 0.036)), 'head', sk, g='head', k=0.02); nape(u, '#1c100a')
     # A field cap turned a little, stitched panels, goggles.
     capm = blend(cloth('#7a7347', 0, seed=5), cloth('#565431', 0, seed=6), lambda P, N: ss(0.02, 0.06, fbm(P, 6, 2, 12))); u.add(ell((0, 0.985, -0.01), (0.31, 0.29, 0.303)).cut(half((0, 1.045, 0), (0, 1, 0.105)), 0.012), 'head', capm, g='head', k=0.0, soft=0.002); u.add(hband(0.308, 0.29, 0.302, 1.045, 0.026, 0.013, (0, 0.985, -0.01), 6), 'head', teamcloth(0.95, weave=0), g='head', k=0.002)
     def visor(P): q = (P - V(0.03, 1.062, 0.12)) @ ry(12); r = np.hypot(q[:, 0], q[:, 2] * 0.92); y = 0.02 * np.clip(r - 0.15, 0, 1) - 0.75 * q[:, 0] ** 2; return np.maximum(np.maximum(np.abs(q[:, 1] - y) * 0.85 - 0.013, r - 0.255), 0.09 - q[:, 2])

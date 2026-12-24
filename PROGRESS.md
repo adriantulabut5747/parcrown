@@ -21,7 +21,21 @@ Brief: g10's message of Dec 24, 6:25 AM Manila (the project chat). No questions 
 `sh tools/art/bake.sh NAME 32` (all cores, about 15 min; nothing else heavy beside it), `python3 tools/art/compose.py NAME`, `python3 tools/art/boxes.py NAME`. Backdrops for home: `python3 tools/art/arena.py NAME hero 1 64`.
 Card paintings: `TEX=1 node tools/art/posed.mjs names`, `sh tools/art/cardsall.sh "a;b" 36 1`, `python3 tools/pack.py cards|big`.
 
+## Poses and paintings, learned the hard way
+- `HUMAN` in `src/gfx/anim.js`: arms, fore and wrist in A and B are absolute angles, spine and head are added. A weapon points along +y of its wrist at rest. Check any change from the side (`moves.mjs` with YAW=1.57), because a wrong wrist only shows there.
+- In a painting, `aim: { wR: [[tip],[face]] }` in `cardspec.mjs` turns a hand so the weapon points where you say, in world directions. `cards.py` 10 samples at 0.5 is a fair preview.
+- Feathers go through `quill`, thin plates need a thin baking axis, or the texture shows ladder holes.
+- Effects that touch the ground need `bias` raised, or the ground cuts them in a straight line.
+- Fields stay calm and low in contrast; troops carry the colour ("they should be visible, background should be silent").
+
+## Hair in the paintings
+`tools/art/coat.py` grows real hair (and moss) on the posed figures in card and group pictures, wherever the model is painted with `fur` or `moss`; it follows the painted flow and colour. `HAIR=0` turns it off. After a model changes: `TEX=1 node tools/art/posed.mjs names`, then `sh tools/art/cardsall.sh "a,b;c" 36 1`, then `python3 tools/pack.py cards` (or `big`).
+
+## Trying things
+- Trial copy: `/parcrown/dev/?play&dev&auto&give=350&v=N` (`&room=CODE`, `&fresh`). In a battle there: key `w` leaves the enemy towers at 40 hp, `l` yours, `d` jumps to the last second. That gives win, loss and draw screens in a few seconds.
+- Plain view with no 3D: `?flat`. Phones that fail a shader fall into it by themselves.
+
 ## State
-See git log for the newest. Done: rules, 24 cards with models, moves, skills, sounds and paintings; arenas 1 and 2; all screens; first lesson; bots; online; music.
-Left (Dec 24, 02:00 UTC): arena 3 pictures, win and loss paintings, home backdrops per arena, rating rounds, final report.
+See git log for the newest. Done: rules, 24 cards with models, moves, skills, sounds and paintings; three arenas; all screens; first lesson; bots; online; music; win, loss and draw.
+Left (Dec 24, 02:50 UTC): group paintings with the newest models (key, keyw, win, loss, vsblue, vsred), rating rounds, final report.
 Not testable here: a real phone, WebGL in a real browser, hearing the sound.

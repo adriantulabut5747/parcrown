@@ -1,6 +1,7 @@
 # Paints the card pictures: python3 cards.py card[,card] [samples] [scale]. Figures come posed from posed.mjs; every card gets a place of its own.
 import sys, os, json, time; sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from render import *; from sdf import *; from noise import noise, fbm, ridge, cells
+from coat import coat
 A = os.path.dirname(os.path.abspath(__file__)); R_ = A + '/../../work'; P_ = R_ + '/cards/posed'; exec(open(f'{A}/flora.py').read()); H3 = lambda s: hexc(s)
 NAMES = sys.argv[1].split(','); SPP = int(sys.argv[2]) if len(sys.argv) > 2 else 64; SC = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0; W, H = 512, 640
 KIND = 'jungle'
@@ -122,7 +123,9 @@ def scene(c):
     n = 330; xs, zs = np.linspace(-9, 9, n, dtype=np.float32), np.linspace(-14, max(4.2, cp[2] + .6), n, dtype=np.float32); X, Q = np.meshgrid(xs, zs); hh, col, ro = ground(X.ravel(), Q.ravel()); i = np.arange(n * n, dtype=np.int32).reshape(n, n); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); d = np.zeros((n * n, 4), np.float32); d[:, 0] = ro
     if GLOW: d[:, 3] = GLOW[0] * .8
     meshobj('ground', np.stack([X.ravel(), hh, Q.ravel()], 1), f, col, d, fortmat('ground')); place(KIND)
-    for n_, f_ in J['files']: figure(n_, f_)
+    for q_, (n_, f_) in enumerate(J['files']):
+        figure(n_, f_)
+        if os.environ.get('HAIR', '1') == '1': coat(n_, f_, P_, f'{P_}/{n_}_a.png', J['u'][q_][6] if len(J['u'][q_]) > 6 else 1, .55 if q_ and not J.get('raw') else 1)
     if 'net' in J: q = np.fromfile(f"{P_}/{J['files'][0][1]}.v", np.float32).reshape(-1, 6)[:, :3]; m = (q.min(0) + q.max(0)) / 2; netmesh((m[0], m[1] + .22, m[2]), J['net'][3])
     if c == 'furnace': area((.2, .8, 1.2), 60, lin('#ff7a2a'), .5, (0, 0, 3)); area((0, 2.4, 0), 40, lin('#ff8a3a'), .6, (0, 0, -3))
     if J['files'] and not J.get('raw'): cl, fov, foc = frame(J, cp)
