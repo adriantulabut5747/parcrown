@@ -48,7 +48,7 @@ export class Crowd {
     }
   }
   row(o, r) {
-    const u = o.u, U = o.un, w = u.W, d = this.data, B = u.bones; let k = r * W * 4; this.solve(u); const T = U.uTeam.value, I = U.uTint.value, G = U.uGain.value, F = U.uFlashCol.value;
+    const u = o.u, U = o.un, w = u.W, d = this.data, B = u.bones; let k = r * W * 4; if (u.rig?.fresh) u.rig.fresh = 0; else this.solve(u); const T = U.uTeam.value, I = U.uTint.value, G = U.uGain.value, F = U.uFlashCol.value;
     d[k] = T.r; d[k + 1] = T.g; d[k + 2] = T.b; d[k + 3] = U.uFlash.value; d[k + 4] = I.x; d[k + 5] = I.y; d[k + 6] = I.z; d[k + 7] = I.w; d[k + 8] = G.x; d[k + 9] = G.y; d[k + 10] = G.z; d[k + 11] = G.w; d[k + 12] = U.uDis.value; d[k + 13] = U.uSun.value; d[k + 14] = U.uGhost.value; d[k + 15] = U.uGlow.value; d[k + 16] = F.r; d[k + 17] = F.g; d[k + 18] = F.b; d[k + 19] = u.mesh.castShadow && !U.uGhost.value && !U.uDis.value ? 1 : 0; k += 20;
     for (let i = 0, q = 0; i < B.length; i++, q += 12, k += 12) { const a = B[i].userData.at, X = a[0], Y = a[1], Z = a[2]; for (let j = 0; j < 12; j += 4) { const e = w[q + j], f = w[q + j + 1], g = w[q + j + 2]; d[k + j] = e; d[k + j + 1] = f; d[k + j + 2] = g; d[k + j + 3] = w[q + j + 3] - e * X - f * Y - g * Z; } }
   }

@@ -1,7 +1,7 @@
 # Puts finished art into assets/: python3 tools/pack.py [units] [fx] [ui] [cards]
 import sys, os, glob, shutil; from PIL import Image; import numpy as np
 from concurrent.futures import ThreadPoolExecutor as T
-R = os.path.dirname(os.path.abspath(__file__)) + '/..'; A = R + '/assets/'; W = R + '/work/'; what = sys.argv[1:] or ['units', 'fx', 'ui', 'cards']
+R = os.path.dirname(os.path.abspath(__file__)) + '/..'; A = R + '/assets/'; W = R + '/work/'; what = sys.argv[1:] or ['units', 'fx', 'gas', 'ui', 'cards']
 def unit(b):
     n = os.path.basename(b)[:-4]; shutil.copy(b, A + 'u/' + n + '.bin'); c = Image.open(W + f'units/{n}.webp').convert('RGB'); d = Image.open(W + f'units/{n}_d.webp').convert('RGB'); c.save(A + f'u/{n}.webp', quality=82, method=6)
     big = c.size[0] > 512; d.save(A + f'u/{n}_d.webp', quality=62 if big else 70, method=6)
@@ -18,6 +18,14 @@ if 'cards' in what or 'big' in what: [big(n) for n in BIG if os.path.exists(W + 
 if 'units' in what: list(T(4).map(unit, [b for b in glob.glob(W + 'units/*.bin') if '_hi' not in b]))
 if 'fx' in what:
     for n, q in (('fx', 86), ('water', 90)): a = np.array(Image.open(W + f'fx/{n}.png').convert('RGBA')); Image.fromarray(np.concatenate([a[..., :3], np.repeat(a[..., 3:], 3, -1)], 1)).save(A + f'fx/{n}.webp', quality=q, method=6)
+if 'gas' in what:  # the simulated smoke, dust, fire and spray: 7 kinds x 16 frames. Three grey pictures under each other: light, heat, thickness
+    P = np.zeros((3, 7 * 128, 16 * 128), np.float32)
+    for r, n in enumerate(['dust', 'fall', 'boom', 'puff', 'streak', 'spray', 'fire']):
+        a = np.load(W + f'sim/{n}.npy')
+        for i in range(16):
+            t = i * 24 / 16 if n == 'fire' else i * 21 / 15; j = int(t); k = t - j; f = a[j] * (1 - k) + a[(j + 1) % 24] * k; al = np.clip(f[..., 2], 0, 1); li = np.clip(f[..., 0] / np.maximum(al, 1e-3) / 1.24, 0, 1) ** (1 / 2.2) * al
+            for q, v in enumerate((li, np.clip(f[..., 1] * 1.25, 0, 1) ** .75, al)): P[q, r * 128:r * 128 + 128, i * 128:i * 128 + 128] = v
+    Image.fromarray((P.reshape(-1, 2048) * 255 + .5).astype('u1')).convert('RGB').save(A + 'fx/gas.webp', quality=74, method=6)
 if 'ui' in what: list(T(4).map(ui, [p for p in glob.glob(W + 'ui/*.png') if '_look' not in p]))
 for d in sorted(os.listdir(A)):
     f = glob.glob(A + d + '/*'); print(d, len(f), sum(map(os.path.getsize, f)) // 1024, 'KB')
