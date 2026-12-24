@@ -10,7 +10,7 @@ clear(); LIGHT(PASS)
 def grid(x0, x1, z0, z1, st):
     xs = np.arange(x0, x1 + st / 2, st, np.float32); zs = np.arange(z0, z1 + st / 2, st, np.float32); X, Zz = np.meshgrid(xs, zs); n, m = X.shape; h, col, ro = ground(X.ravel(), Zz.ravel()); i = np.arange(n * m, dtype=np.int32).reshape(n, m); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
     dat = np.zeros((n * m, 4), np.float32); dat[:, 0] = ro; return np.stack([X.ravel(), h, Zz.ravel()], 1), f, col, dat
-GM = fortmat('ground'); st = 0.03 if SC < 0.7 else 0.0215
+GM = fortmat('ground'); st = 0.03 if SC < 0.7 or PASS == 'hero' else 0.0215
 meshobj('ground', *grid(-13.2, 13.2, -33, 30.5, st), GM)
 def hidden(name):  # a collection that is only ever copied from
     c = bpy.data.collections.new(name); return c
@@ -82,6 +82,8 @@ def go(out, st, border=None):
     if border: s.render.use_border = True; s.render.use_crop_to_border = True; s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = border
     render(f'{R_}/{os.environ.get("PRE", "arena")}/{out}', True)
     for o in T: me_ = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(me_)
+if PASS == 'hero':  # the same place seen by someone standing in it: python3 arena.py NAME hero scale samples view
+    HX = dict(rootwater=((2.6, 1.75, 12.6), (-0.6, 1.75, -8), 40), larchfall=((-2.4, 1.8, 12.4), (0.8, 1.9, -8), 40), lanternrow=((2.3, 1.75, 12.2), (-0.5, 1.9, -8), 40)); v = eval(sys.argv[5]) if len(sys.argv) > 5 else HX[NAME]; cycles(SPP, True); c = cam(*v, 860, 1864, SC); print(c); ks = [0, 0, 0, 0, 0, 0]; PLACES = PLACES[1:] if v[0][2] > 10 else PLACES; go(f'{NAME}_hero.exr', ks); print('done', round(time.time() - t0)); sys.exit()
 if PASS == 'data':
     cycles(1, False, 0); s.cycles.use_adaptive_sampling = False; s.cycles.pixel_filter_type = 'BOX'; s.cycles.filter_width = 0.01; vl = s.view_layers[0]; vl.use_pass_position = True; vl.use_pass_object_index = True; s.render.image_settings.media_type = 'MULTI_LAYER_IMAGE' if hasattr(s.render.image_settings, 'media_type') else s.render.image_settings.file_format
     import itertools

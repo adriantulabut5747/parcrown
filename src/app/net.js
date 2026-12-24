@@ -21,14 +21,16 @@ export class Line {
 }
 
 export class Room {
-  constructor(code, host, { line, id, deck, name } = {}) { this.host = host; this.code = code || word(4); this.id = id || word(8); this.my = { id: this.id, name: name ?? save.name ?? '', deck: deck || save.deck.slice(), v: VER }; this.L = line ? line(this.code) : new Line(this.code); this.L.onup = () => this.up(); this.L.ondown = () => { this.downAt = Date.now(); this.onstate?.('Connection lost, trying again'); }; this.L.onmsg = (e, p) => this.got(e, p); this.L.onbad = () => this.onstate?.('The room could not be opened. Try again.', true); this.phase = 'wait'; this.round = 0; }
+  constructor(code, host, { line, id, deck, name, arenas } = {}) { this.host = host; this.code = code || word(4); this.id = id || word(8); this.my = { id: this.id, name: name ?? save.name ?? '', deck: deck || save.deck.slice(), v: VER, ar: arenas || ['rootwater'] }; this.L = line ? line(this.code) : new Line(this.code); this.L.onup = () => this.up(); this.L.ondown = () => { this.downAt = Date.now(); this.onstate?.('Connection lost, trying again'); }; this.L.onmsg = (e, p) => this.got(e, p); this.L.onbad = () => this.onstate?.('The room could not be opened. Try again.', true); this.phase = 'wait'; this.round = 0; }
   open() { this.t0 = Date.now(); this.L.open(); this.tm = setInterval(() => this.beat(), 500); }
   up() { if (this.phase === 'wait') { this.onstate?.(this.host ? 'Waiting for your friend' : 'Knocking'); if (!this.host) this.L.send('hi', this.my); } else if (this.m) this.L.send('back', { id: this.id, k: this.m.key }); }
   beat() {
     const now = Date.now(); if (this.phase === 'wait') { if (!this.host) { if (this.L.up) this.L.send('hi', this.my); if (now - this.t0 > 12000) this.onstate?.(this.L.up ? 'No room with that code' : 'No connection. Check your internet.', true); } else if (now - this.t0 > 15000 && !this.L.up) this.onstate?.('No connection. Check your internet.', true); }
     if (this.phase === 'rejoin' && this.L.up) { this.L.send('back', { id: this.id, k: this.m.key }); if (now - this.t0 > 9000) this.onfail?.(); } this.m?.beat(now);
   }
-  deal() { this.round++; const g = { seed: 1 + rnd(2e9), key: word(6), arena: ['rootwater', 'larchfall', 'lanternrow'].filter((a) => this.arenas?.includes(a) ?? a === 'rootwater')[rnd(this.arenas?.length || 1)] || 'rootwater', a: this.my, b: this.peer }; this.begin(g); }
+  // A place that both phones have, and not the one they just fought in.
+  both() { const l = this.my.ar.filter((a) => this.peer?.ar?.includes(a)), n = l.filter((a) => a !== this.deal1?.arena); return (n.length ? n : l)[rnd((n.length || l.length) || 1)] || 'rootwater'; }
+  deal() { this.round++; const g = { seed: 1 + rnd(2e9), key: word(6), arena: this.both(), a: this.my, b: this.peer }; this.begin(g); }
   begin(g) { if (this.m?.key === g.key) return; this.deal1 = g; this.peer = this.host ? g.b : g.a; this.phase = 'play'; this.m = new Match(this, g); this.memo(); this.L.send('go', g); this.onstart?.(this); }
   memo(off) { try { if (off) localStorage.removeItem(MEMO); else localStorage.setItem(MEMO, JSON.stringify({ code: this.code, host: this.host, id: this.id, g: this.deal1, at: Date.now() })); } catch { /* private */ } }
   got(e, p) {

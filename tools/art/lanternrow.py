@@ -55,7 +55,7 @@ def ground(x, z):
     b = ss(0.01, -0.07, rv); a_, b_, cc = cells(P, 2.2, 264); bed = mix(H3('#232a30'), H3('#3f4a4c'), m1(ss(-0.4, 0.5, f2))); bed = mix(bed, H3('#5c6462'), m1(ss(0.1, 0.35, b_ - a_) * (cc > 0.7) * 0.7)); wall = mix(H3('#3a2a24'), H3('#5e4538'), m1(hsh(iq, 7))); col = mix(col, mix(wall, bed, m1(ss(-0.06, -0.14, rv))), m1(b)); h = mix(h, -0.92 + 0.08 * f1 + 0.05 * f2, b); ro = mix(ro, 0.5, b)
     return h.astype(np.float32), np.clip(col, 0.003, 1).astype(np.float32), ro.astype(np.float32)
 def bulb(x, y, z, w=26, r=0.09, col=(1.0, 0.56, 0.22)):
-    if PASS != 'sky': return
+    if PASS == 'sun': return
     d = bpy.data.lights.new('bulb', 'POINT'); d.energy = w; d.color = col; d.shadow_soft_size = r; o = bpy.data.objects.new('bulb', d); o.location = (x, -z, y); bpy.context.scene.collection.objects.link(o)
 def rot(x, z, a): c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); return x * c + z * s, -x * s + z * c
 def spruce(n=130, r=0.34):  # a flat bough of short needles
