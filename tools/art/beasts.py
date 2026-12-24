@@ -325,6 +325,13 @@ def shark():
     u.add(tube([(0, 0.44, 1.12, 0.05), (0, 0.44, 0.95, 0.14), (0, 0.43, 0.65, 0.225), (0, 0.41, 0.25, 0.265), (0, 0.41, -0.15, 0.24), (0, 0.42, -0.55, 0.15), (0, 0.43, -0.9, 0.075), (0, 0.44, -1.08, 0.05)], 7), ['head', 'chest', 'body', 'tail1', 'tail2', 'tail3'], sk_, k=0.03)
     mouth = ell((0, 0.29, 0.72), (0.17, 0.085, 0.2), rx(-8)); u.add(mouth, 'head', plain('#6b1a18', 0.4), op='s', k=0.02); u.add(ell((0, 0.3, 0.7), (0.15, 0.06, 0.18), rx(-8)), 'head', plain('#7a1d1a', 0.4), k=0.0); u.add(tube([(0, 0.24, 0.5, 0.16), (0, 0.225, 0.68, 0.13), (0, 0.24, 0.85, 0.06)], 5, flat=((0, 1, 0), 0.45)), 'jaw', sk_, k=0.02)
     for i in range(9): a = -1.3 + i * 0.325; x, z = np.sin(a) * 0.14, 0.7 + np.cos(a) * 0.185; u.add(cone((x, 0.345, z), (x * 0.96, 0.285, z - 0.01), 0.022, 0.002), 'head', bony('#fbf6ea', '#cfc4a8', 0.2), k=0.003); u.add(cone((x * 0.86, 0.25, z - 0.03), (x * 0.86, 0.305, z - 0.035), 0.019, 0.002), 'jaw', bony('#fbf6ea', '#cfc4a8', 0.2), k=0.003)
+    teeth = [p['s'] for g in u.groups.values() for p in g['parts'] if p['k'] == 0.003]
+    def red(P, N, o):  # wet red inside the mouth, dark red in the gills
+        q = (P - np.array([0, 0.29, 0.72], np.float32)) / np.array([0.178, 0.094, 0.208], np.float32); m = ss(1.02, 0.9, np.linalg.norm(q, axis=1)) * ss(0.196, 0.214, P[:, 1])
+        for t in teeth: m = m * ss(0.0, 0.006, t(P))
+        n = noise(P, 26, 3); c = mix(np.broadcast_to(hexc('#a8322e'), (len(P), 3)), hexc('#e0736a'), m1(ss(-0.2, 0.7, n))); c = c * (0.35 + 0.65 * ss(0.50, 0.74, P[:, 2]))[:, None]; o.col = mix(o.col, c, m1(m)); o.rough = o.rough * (1 - m) + 0.16 * m
+        g = np.min([np.abs(P[:, 2] - 0.5 + i * 0.045 + 0.12 * (P[:, 1] - 0.4)) for i in range(4)], 0); k = ss(0.0125, 0.007, g) * ss(0.115, 0.13, np.abs(P[:, 0])) * ss(0.325, 0.34, P[:, 1]) * ss(0.505, 0.49, P[:, 1]); o.col = mix(o.col, hexc('#3a1214'), m1(k))
+    u.paint(red, 'body')
     eye(u, (0.165, 0.49, 0.8), (0.026, 0.028, 0.03), 'head', '#0a0a0c', (0.9, 0.1, 0.4)); 
     for i in range(4): u.both(Shape(lambda P, i=i: np.hypot((P[:, 2] - 0.5 + i * 0.045 + 0.12 * (P[:, 1] - 0.4)) * 1, 0) - 0.007, V(0.12, 0.33, 0.3), V(0.3, 0.5, 0.56)), 'chest', plain('#10151b'), op='s', k=0.008)
     fin = [(-0.2, 0), (0.2, 0), (0.13, 0.12), (0.02, 0.28), (-0.12, 0.36), (-0.15, 0.33), (-0.1, 0.18), (-0.13, 0.06)]; u.add(ext((0, 0.62, 0.06), fin, 0.026, ry(-90), 0.02), 'chest', sk_, k=0.05); u.group('gear', vox=0.0095); u.add(tor((0, 0.84, 0.02), 0.052, 0.014, (0.35, 1, 0.1)), 'chest', gold(0.14, 0.1), g='gear', k=0); u.add(cone((0.03, 0.8, 0.0), (0.05, 0.68, -0.1), 0.014, 0.024), 'chest', teamcloth(1.1, weave=0), g='gear', k=0)
